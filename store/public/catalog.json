@@ -1,0 +1,14 @@
+{
+  "updated": "2026-12-16T12:01:54.449Z",
+  "bar": {
+    "id": "com.bb10store.bar",
+    "name": "BB10 Store",
+    "versionName": "1.0",
+    "versionCode": 1,
+    "size": 15508,
+    "sha256": "499dd4dd57aef5bd3598ad1d05d5eea50ef862bd6c693a2e7fc6ef6ac86362b2",
+    "url": "bar/com.bb10store.bar-1.apk",
+    "description": "Store Bar: tải và cập nhật BB10 Store"
+  },
+  "apps": []
+}
