@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "app": "Anki10",
+  "appId": "com.bb10toolkit.Anki10",
+  "packageId": "testRel_lkit_Anki1014a5c926",
+  "version": "1.0.0.3",
+  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/anki10/Anki10-1.0.0.3-ota-unsigned.bar",
+  "sha256": "5ee35cf901fe8e521a144ff7358d2049371ce32b2b8d2a5c4ef06d74e014850f",
+  "bytes": 223964,
+  "minimumOs": "10.3.1",
+  "notes": "Anki10 1.0.0.3 · Vào Cài đặt → Cập nhật OTA để kiểm tra phiên bản và tải BAR đã xác minh SHA-256.\n",
+  "latestVersion": "1.0.0.3",
+  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/anki10/Anki10-1.0.0.3-ota-unsigned.bar",
+  "changelog": [
+    {
+      "version": "1.0.0.3",
+      "items": [
+        "Anki10 1.0.0.3 · Vào Cài đặt → Cập nhật OTA để kiểm tra phiên bản và tải BAR đã xác minh SHA-256."
+      ]
+    }
+  ]
+}

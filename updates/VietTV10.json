@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "app": "VietTV10",
+  "appId": "com.bb10toolkit.VietTV10",
+  "packageId": "testRel_it_VietTV10f5c00a3f",
+  "version": "1.0.1.1",
+  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/viettv10/VietTV10-1.0.1.1-ota-unsigned.bar",
+  "sha256": "f1965089e9046aac22e44736d631da706fd38f35a22f6d492b04d713a754a687",
+  "bytes": 1021304,
+  "minimumOs": "10.3.1",
+  "notes": "VietTV10 1.0.1.1 · Vào Cài đặt → Cập nhật OTA để kiểm tra phiên bản và tải BAR đã xác minh SHA-256.\n",
+  "latestVersion": "1.0.1.1",
+  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/viettv10/VietTV10-1.0.1.1-ota-unsigned.bar",
+  "changelog": [
+    {
+      "version": "1.0.1.1",
+      "items": [
+        "VietTV10 1.0.1.1 · Vào Cài đặt → Cập nhật OTA để kiểm tra phiên bản và tải BAR đã xác minh SHA-256."
+      ]
+    }
+  ]
+}
