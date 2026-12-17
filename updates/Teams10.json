@@ -3,19 +3,19 @@
   "app": "Teams10",
   "appId": "com.bb10toolkit.Teams10",
   "packageId": "testRel_kit_Teams105d440259",
-  "version": "1.1.2.23",
-  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.23-reconnect-unsigned.bar",
-  "sha256": "5b0105a191e0aca89764be0d50ccfcfcc27b87ff9e17095ee321a4f1ca474aab",
-  "bytes": 522163,
+  "version": "1.1.2.24",
+  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.24-hub-unsigned.bar",
+  "sha256": "51900fc9670e96fb0e9666787b202b39385c61fcbc5515cd46123fb139ee5304",
+  "bytes": 530853,
   "minimumOs": "10.3.1",
-  "notes": "Tự khôi phục phiên Microsoft sau gián đoạn, thử lại khi mất mạng. Ưu tiên tin nhắn và cập nhật cuộc trò chuyện đang mở.\n",
-  "latestVersion": "1.1.2.23",
-  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.23-reconnect-unsigned.bar",
+  "notes": "Avatar người gửi hoặc ảnh ghép nhóm trong Hub. Tải trước 10 tin cho mỗi chat gần đây, phân trang lượt nhắc và lịch.\n",
+  "latestVersion": "1.1.2.24",
+  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.24-hub-unsigned.bar",
   "changelog": [
     {
-      "version": "1.1.2.23",
+      "version": "1.1.2.24",
       "items": [
-        "Tự khôi phục phiên Microsoft sau gián đoạn, thử lại khi mất mạng. Ưu tiên tin nhắn và cập nhật cuộc trò chuyện đang mở."
+        "Avatar người gửi hoặc ảnh ghép nhóm trong Hub. Tải trước 10 tin cho mỗi chat gần đây, phân trang lượt nhắc và lịch."
       ]
     }
   ]
