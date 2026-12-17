@@ -3,19 +3,19 @@
   "app": "Teams10",
   "appId": "com.bb10toolkit.Teams10",
   "packageId": "testRel_kit_Teams105d440259",
-  "version": "1.1.2.27",
-  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.27-workflows-unsigned.bar",
-  "sha256": "19ee428ae749ecf9730670479ce88dbaa0987ab023b4bbaf68be1257e470f217",
-  "bytes": 541005,
+  "version": "1.1.2.28",
+  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.28-background-unsigned.bar",
+  "sha256": "10ac0bda3614112d0de2bd50fe094afdb91c1728edefb0158864589bc90fc2cf",
+  "bytes": 546582,
   "minimumOs": "10.3.1",
-  "notes": "Hiển thị bảng HTML và Markdown trong chat, cuộn ngang cho bảng rộng. Đọc nội dung Workflows dạng Adaptive Card, MessageCard và Swift.\n",
-  "latestVersion": "1.1.2.27",
-  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.27-workflows-unsigned.bar",
+  "notes": "Bàn giao phiên cho dịch vụ nền khi thoát, giảm thời gian chờ khi mở lại, ưu tiên lịch sử chat và bổ sung trạng thái đồng bộ nền trong Tài khoản.\n",
+  "latestVersion": "1.1.2.28",
+  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.28-background-unsigned.bar",
   "changelog": [
     {
-      "version": "1.1.2.27",
+      "version": "1.1.2.28",
       "items": [
-        "Hiển thị bảng HTML và Markdown trong chat, cuộn ngang cho bảng rộng. Đọc nội dung Workflows dạng Adaptive Card, MessageCard và Swift."
+        "Bàn giao phiên cho dịch vụ nền khi thoát, giảm thời gian chờ khi mở lại, ưu tiên lịch sử chat và bổ sung trạng thái đồng bộ nền trong Tài khoản."
       ]
     }
   ]
