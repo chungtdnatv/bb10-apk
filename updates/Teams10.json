@@ -3,19 +3,19 @@
   "app": "Teams10",
   "appId": "com.bb10toolkit.Teams10",
   "packageId": "testRel_kit_Teams105d440259",
-  "version": "1.1.2.25",
-  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.25-replies-unsigned.bar",
-  "sha256": "0143d4fd76b35447aa48d5fc14de41990f4f30551b0da9c57dae9db30e4b6afd",
-  "bytes": 534424,
+  "version": "1.1.2.26",
+  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.26-calendar-unsigned.bar",
+  "sha256": "723bba9d29dd8de7be369eacceff8f45340935e80d35160d34aef633554e4ace",
+  "bytes": 537373,
   "minimumOs": "10.3.1",
-  "notes": "Trả lời với avatar và trích dẫn tin gốc. Tự thử ảnh thu nhỏ khi ảnh lớn bị lỗi. Chọn từng tệp Office/PDF để mở hoặc tải qua trình duyệt.\n",
-  "latestVersion": "1.1.2.25",
-  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.25-replies-unsigned.bar",
+  "notes": "Nhắc tôi hiển thị chat và kênh trong một danh sách. Lịch có khung giờ ngày, tuần và lưới tháng. Chạm ô để xem ngày. Bao gồm sửa trích dẫn, ảnh và tệp Office/PDF.\n",
+  "latestVersion": "1.1.2.26",
+  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.26-calendar-unsigned.bar",
   "changelog": [
     {
-      "version": "1.1.2.25",
+      "version": "1.1.2.26",
       "items": [
-        "Trả lời với avatar và trích dẫn tin gốc. Tự thử ảnh thu nhỏ khi ảnh lớn bị lỗi. Chọn từng tệp Office/PDF để mở hoặc tải qua trình duyệt."
+        "Nhắc tôi hiển thị chat và kênh trong một danh sách. Lịch có khung giờ ngày, tuần và lưới tháng. Chạm ô để xem ngày. Bao gồm sửa trích dẫn, ảnh và tệp Office/PDF."
       ]
     }
   ]
