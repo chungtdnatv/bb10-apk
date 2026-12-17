@@ -3,19 +3,19 @@
   "app": "Anki10",
   "appId": "com.bb10toolkit.Anki10",
   "packageId": "testRel_lkit_Anki1014a5c926",
-  "version": "1.0.0.4",
-  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/anki10/Anki10-1.0.0.4-ui-unsigned.bar",
-  "sha256": "028b3ea0a07044879198d7d2114fd951b4ab1f57e9394dde299343840aa46927",
-  "bytes": 225996,
+  "version": "1.0.0.5",
+  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/anki10/Anki10-1.0.0.5-practice-unsigned.bar",
+  "sha256": "171845ee897492fc35b4fb62261f75f9a8143a73d8b6351f9dbea6d6d72f2b0c",
+  "bytes": 230142,
   "minimumOs": "10.3.1",
-  "notes": "Chọn tiếng Anh hoặc Nhật, bắt đầu nhanh, học tối đa 10 lượt mỗi phiên và xem thời gian ôn lại bằng tiếng Việt.\n",
-  "latestVersion": "1.0.0.4",
-  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/anki10/Anki10-1.0.0.4-ui-unsigned.bar",
+  "notes": "Luyện tập ngoại tuyến với trắc nghiệm, gõ đáp án, đảo chiều và làm lại câu sai. Không thay đổi lịch ôn.\n",
+  "latestVersion": "1.0.0.5",
+  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/anki10/Anki10-1.0.0.5-practice-unsigned.bar",
   "changelog": [
     {
-      "version": "1.0.0.4",
+      "version": "1.0.0.5",
       "items": [
-        "Chọn tiếng Anh hoặc Nhật, bắt đầu nhanh, học tối đa 10 lượt mỗi phiên và xem thời gian ôn lại bằng tiếng Việt."
+        "Luyện tập ngoại tuyến với trắc nghiệm, gõ đáp án, đảo chiều và làm lại câu sai. Không thay đổi lịch ôn."
       ]
     }
   ]
