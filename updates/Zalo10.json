@@ -3,20 +3,19 @@
   "app": "Zalo10",
   "appId": "com.BerryLife.Zalo10",
   "packageId": "testRel_Life_Zalo108ff545d2",
-  "version": "1.5.0.19",
-  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/zalo10/Zalo10-1.5.0.19-native-ui-ota-unsigned.bar",
-  "sha256": "7b200fa2a5a856ba7d48b72e3fe37b55147282999bedbbf9c24c3c270a120d05",
-  "bytes": 4081502,
+  "version": "1.5.0.20",
+  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/zalo10/Zalo10-1.5.0.20-credits-unsigned.bar",
+  "sha256": "e4ddc8706ee564561ae541203e30d1e7d72a21c4caea6ccbf4287bc1eda4c0db",
+  "bytes": 4082536,
   "minimumOs": "10.3.1",
-  "notes": "Đồng bộ giao diện Profile nền tối, avatar căn giữa và thanh điều hướng sát đáy.\nĐổi tên thành Cập nhật phần mềm; bỏ hướng dẫn dài và trạng thái dư thừa trên Profile.\n",
-  "latestVersion": "1.5.0.19",
-  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/zalo10/Zalo10-1.5.0.19-native-ui-ota-unsigned.bar",
+  "notes": "Ghi danh Cloud (ChungTD), email và BBM PIN trong Giới thiệu.\n",
+  "latestVersion": "1.5.0.20",
+  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/zalo10/Zalo10-1.5.0.20-credits-unsigned.bar",
   "changelog": [
     {
-      "version": "1.5.0.19",
+      "version": "1.5.0.20",
       "items": [
-        "Đồng bộ giao diện Profile nền tối, avatar căn giữa và thanh điều hướng sát đáy.",
-        "Đổi tên thành Cập nhật phần mềm; bỏ hướng dẫn dài và trạng thái dư thừa trên Profile."
+        "Ghi danh Cloud (ChungTD), email và BBM PIN trong Giới thiệu."
       ]
     }
   ]

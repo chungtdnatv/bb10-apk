@@ -3,19 +3,20 @@
   "app": "Teams10",
   "appId": "com.bb10toolkit.Teams10",
   "packageId": "testRel_kit_Teams105d440259",
-  "version": "1.1.2.28",
-  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.28-background-unsigned.bar",
-  "sha256": "10ac0bda3614112d0de2bd50fe094afdb91c1728edefb0158864589bc90fc2cf",
-  "bytes": 546582,
+  "version": "1.1.2.29",
+  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.29-credits-unsigned.bar",
+  "sha256": "242cd1790b534de87834870fb01566359dc1e44243acda080c5e38954025cbb4",
+  "bytes": 567754,
   "minimumOs": "10.3.1",
-  "notes": "Bàn giao phiên cho dịch vụ nền khi thoát, giảm thời gian chờ khi mở lại, ưu tiên lịch sử chat và bổ sung trạng thái đồng bộ nền trong Tài khoản.\n",
-  "latestVersion": "1.1.2.28",
-  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.28-background-unsigned.bar",
+  "notes": "Ghi danh Cloud (ChungTD), email và BBM PIN trong Giới thiệu.\nHiển thị icon cảm xúc và số lượt theo từng loại. Loại bỏ lượt trùng của cùng người.\n",
+  "latestVersion": "1.1.2.29",
+  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.29-credits-unsigned.bar",
   "changelog": [
     {
-      "version": "1.1.2.28",
+      "version": "1.1.2.29",
       "items": [
-        "Bàn giao phiên cho dịch vụ nền khi thoát, giảm thời gian chờ khi mở lại, ưu tiên lịch sử chat và bổ sung trạng thái đồng bộ nền trong Tài khoản."
+        "Ghi danh Cloud (ChungTD), email và BBM PIN trong Giới thiệu.",
+        "Hiển thị icon cảm xúc và số lượt theo từng loại. Loại bỏ lượt trùng của cùng người."
       ]
     }
   ]
