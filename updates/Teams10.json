@@ -3,19 +3,19 @@
   "app": "Teams10",
   "appId": "com.bb10toolkit.Teams10",
   "packageId": "testRel_kit_Teams105d440259",
-  "version": "1.1.2.22",
-  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.22-performance-unsigned.bar",
-  "sha256": "37badacad352870e0ab375ac901380c04c8808cdebbe14fa66095b59c7b4b752",
-  "bytes": 520118,
+  "version": "1.1.2.23",
+  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.23-reconnect-unsigned.bar",
+  "sha256": "5b0105a191e0aca89764be0d50ccfcfcc27b87ff9e17095ee321a4f1ca474aab",
+  "bytes": 522163,
   "minimumOs": "10.3.1",
-  "notes": "Giảm thời gian chuyển tab, mở chat và quay lại. Giữ danh sách Chat và Danh bạ, chỉ cập nhật dòng thay đổi và giảm truy cập Hub, bộ nhớ đệm.\n",
-  "latestVersion": "1.1.2.22",
-  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.22-performance-unsigned.bar",
+  "notes": "Tự khôi phục phiên Microsoft sau gián đoạn, thử lại khi mất mạng. Ưu tiên tin nhắn và cập nhật cuộc trò chuyện đang mở.\n",
+  "latestVersion": "1.1.2.23",
+  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.23-reconnect-unsigned.bar",
   "changelog": [
     {
-      "version": "1.1.2.22",
+      "version": "1.1.2.23",
       "items": [
-        "Giảm thời gian chuyển tab, mở chat và quay lại. Giữ danh sách Chat và Danh bạ, chỉ cập nhật dòng thay đổi và giảm truy cập Hub, bộ nhớ đệm."
+        "Tự khôi phục phiên Microsoft sau gián đoạn, thử lại khi mất mạng. Ưu tiên tin nhắn và cập nhật cuộc trò chuyện đang mở."
       ]
     }
   ]
