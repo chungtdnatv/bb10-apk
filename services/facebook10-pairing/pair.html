@@ -1,0 +1,20 @@
+<!doctype html>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Facebook10 ghép nối</title>
+<style>body{font:18px sans-serif;max-width:34rem;margin:3rem auto;padding:1rem}button{font-size:1.1rem;padding:.7rem 1rem}code{font-size:1.5rem}</style>
+<h1>Ghép nối Facebook10</h1>
+<p>Trang này chỉ xác nhận thiết bị. Không nhập mật khẩu, cookie hoặc mã Facebook vào đây.</p>
+<p>Mã ghép nối <code id="code">...</code></p>
+<button id="confirm">Xác nhận ghép nối</button>
+<p id="status"></p>
+<script>
+const q=new URLSearchParams(location.search), code=q.get('code'), status=document.getElementById('status');
+document.getElementById('code').textContent=/^\d{6}$/.test(code||'')?code:'không hợp lệ';
+document.getElementById('confirm').onclick=async()=>{
+  if(!/^\d{6}$/.test(code||'')){status.textContent='Mã không hợp lệ hoặc đã hết hạn.';return;}
+  status.textContent='Đang xác nhận…';
+  try { const r=await fetch('/api/pair/confirm',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code})});
+    const x=await r.json(); status.textContent=r.ok?'Đã xác nhận. Bạn có thể quay lại Passport.':(x.error||'Không xác nhận được.');
+  } catch(e) { status.textContent='Không kết nối được máy chủ ghép nối.'; }
+};
+</script>

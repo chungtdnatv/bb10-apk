@@ -1,0 +1,3 @@
+{
+  "rewrites": [{ "source": "/pair", "destination": "/pair.html" }]
+}
