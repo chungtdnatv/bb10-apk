@@ -3,7 +3,10 @@ import QtQuick 1.0
 
 Page {
     property string pairingRelay: "https://REPLACE_WITH_YOUR_VERCEL_DOMAIN"
-    attachedObjects: [ UpdateSheet { id: updates } ]
+    attachedObjects: [
+        UpdateSheet { id: updates },
+        Timer { id: pairTimer; interval: 5000; running: browserBridge.pairingCode.length > 0; repeat: true; onTriggered: browserBridge.pollPairing() }
+    ]
     titleBar: TitleBar { title: "Facebook10 Preview" }
     ScrollView {
         Container {
@@ -44,7 +47,6 @@ Page {
             Label { text: browserBridge.pairingUrl; multiline: true; textFormat: TextFormat.Plain }
             Label { text: browserBridge.pairingStatus; multiline: true }
             Button { text: "Kiểm tra xác nhận"; enabled: browserBridge.pairingCode.length > 0 && !browserBridge.pairingBusy; onClicked: browserBridge.pollPairing() }
-            Timer { id: pairTimer; interval: 5000; running: browserBridge.pairingCode.length > 0; repeat: true; onTriggered: browserBridge.pollPairing() }
             Label {
                 id: errorLabel
                 visible: false
