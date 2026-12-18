@@ -4,7 +4,7 @@
     <name>Facebook10 Preview</name>
     <author>Cloud (ChungTD)</author>
     <versionNumber>1.0.0</versionNumber>
-    <buildId>3</buildId>
+    <buildId>4</buildId>
     <description>Browser handoff only</description>
     <configuration id="release" name="Device-Release">
         <entryPointType>Qnx/Cascades</entryPointType>

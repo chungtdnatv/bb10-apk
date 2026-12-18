@@ -37,7 +37,7 @@ Page {
             }
             Divider {}
             Label { text: "Ghép nối bằng điện thoại"; textStyle.base: SystemDefaults.TextStyles.HeadingTextStyle; multiline: true }
-            Label { text: "Mở Facebook trên điện thoại đã đăng nhập, rồi xác nhận tại liên kết ghép nối. Không truyền cookie hoặc mật khẩu."; multiline: true }
+            Label { text: "Mở Facebook trên điện thoại đã đăng nhập, rồi xác nhận tại liên kết ghép nối. Không truyền cookie hoặc mật khẩu. Relay phải được triển khai trước."; multiline: true }
             Button {
                 text: "Tạo mã ghép nối"
                 enabled: !browserBridge.pairingBusy

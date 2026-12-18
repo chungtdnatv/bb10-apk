@@ -15,8 +15,8 @@ ApplicationUI::ApplicationUI() : m_pairingBusy(false) {}
 
 void ApplicationUI::startPairing(const QString &relay) {
     QUrl base(relay.trimmed());
-    if (base.scheme() != "https" || base.host().isEmpty()) {
-        m_pairingStatus = QString::fromUtf8("Relay phải dùng HTTPS và tên miền hợp lệ.");
+    if (relay.contains("REPLACE_WITH_YOUR_VERCEL_DOMAIN") || base.scheme() != "https" || base.host().isEmpty()) {
+        m_pairingStatus = QString::fromUtf8("Chưa cấu hình relay Vercel. Hãy triển khai services/facebook10-pairing rồi thay pairingRelay bằng miền HTTPS của bạn.");
         emit pairingChanged(); return;
     }
     m_relay = base.toString(QUrl::StripTrailingSlash);
@@ -41,7 +41,7 @@ void ApplicationUI::pairStatusFinished() { handlePairReply(qobject_cast<QNetwork
 void ApplicationUI::handlePairReply(QNetworkReply *reply, bool start) {
     QByteArray body = reply->readAll(); const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     reply->deleteLater(); m_pairingBusy = false;
-    if (status != 200 || body.isEmpty()) { m_pairingStatus = QString::fromUtf8("Relay không phản hồi hợp lệ."); emit pairingChanged(); return; }
+    if (status != 200 || body.isEmpty()) { m_pairingStatus = status == 0 ? QString::fromUtf8("Không kết nối được relay. Kiểm tra Internet và miền Vercel.") : QString::fromUtf8("Relay trả về phản hồi không hợp lệ."); emit pairingChanged(); return; }
     QRegExp codeRx("\\\"code\\\"\\s*:\\s*\\\"([^\\\"]+)");
     QRegExp urlRx("\\\"pairUrl\\\"\\s*:\\s*\\\"([^\\\"]+)");
     QRegExp pairedRx("\\\"paired\\\"\\s*:\\s*true");

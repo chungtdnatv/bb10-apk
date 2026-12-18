@@ -21,7 +21,7 @@ Q_DECL_EXPORT int main(int argc, char **argv)
 {
     Application app(argc, argv);
     QmlDocument *document = QmlDocument::create("asset:///main.qml").parent(&app);
-    OtaUpdater ota("Facebook10Preview","1.0.0.3",&app);
+    OtaUpdater ota("Facebook10Preview","1.0.0.4",&app);
     QObject::connect(&ota,SIGNAL(installSubmitted()),&app,SLOT(quit()));
     document->setContextProperty("ota",&ota);
     ApplicationUI bridge;
