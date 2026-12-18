@@ -62,6 +62,8 @@ def preflight(project, settings):
             target = (path.parent / ref).resolve()
             if not target.is_relative_to(assets.resolve()) or not target.is_file():
                 raise ValueError(f'{path}: missing local import {ref}')
+        if re.search(r'(?m)^\s*Timer\s*\{', text) and not re.search(r'(?m)^\s*import\s+QtQuick\s+1\.0\s*$', text):
+            raise ValueError(f'{path}: Timer requires import QtQuick 1.0 on BB10')
     local = project.parent.parent / '.tools/qmllint'
     lint = os.environ.get('BB10_QMLLINT') or (str(local) if local.is_file() else shutil.which('qmllint'))
     if lint and not os.environ.get('BB10_QMLLINT'):

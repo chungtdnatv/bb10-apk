@@ -1,4 +1,5 @@
 import bb.cascades 1.4
+import QtQuick 1.0
 
 Page {
     property string pairingRelay: "https://REPLACE_WITH_YOUR_VERCEL_DOMAIN"
