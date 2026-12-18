@@ -1,0 +1,11 @@
+{
+  "build_script": "scripts/build.sh",
+  "output": "build/VietTV10-unsigned.bar",
+  "tests": [
+    ["python3", "tests/test_channels.py"],
+    ["python3", "tests/test_about.py"],
+    ["python3", "tests/check_qml_sdk.py"],
+    ["python3", "tests/check_qml_handlers.py"],
+    ["node", "--test", "tests/ui.test.cjs"]
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "app": "Anki10",
+  "appId": "com.bb10toolkit.Anki10",
+  "packageId": "testRel_lkit_Anki1014a5c926",
+  "version": "1.0.0.6",
+  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/anki10/Anki10-1.0.0.6-credits-unsigned.bar",
+  "sha256": "c186338febe11821748c0584173a42470e2a9ba62afb4937e6d7c77484ca6d76",
+  "bytes": 230840,
+  "minimumOs": "10.3.1",
+  "notes": "Ghi danh Cloud (ChungTD), email và BBM PIN trong Giới thiệu.\n",
+  "latestVersion": "1.0.0.6",
+  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/anki10/Anki10-1.0.0.6-credits-unsigned.bar",
+  "changelog": [
+    {
+      "version": "1.0.0.6",
+      "items": [
+        "Ghi danh Cloud (ChungTD), email và BBM PIN trong Giới thiệu."
+      ]
+    }
+  ]
+}

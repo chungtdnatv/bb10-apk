@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "app": "Zalo10",
+  "appId": "com.BerryLife.Zalo10",
+  "packageId": "testRel_Life_Zalo108ff545d2",
+  "version": "1.5.0.20",
+  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/zalo10/Zalo10-1.5.0.20-credits-unsigned.bar",
+  "sha256": "e4ddc8706ee564561ae541203e30d1e7d72a21c4caea6ccbf4287bc1eda4c0db",
+  "bytes": 4082536,
+  "minimumOs": "10.3.1",
+  "notes": "Ghi danh Cloud (ChungTD), email và BBM PIN trong Giới thiệu.\n",
+  "latestVersion": "1.5.0.20",
+  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/zalo10/Zalo10-1.5.0.20-credits-unsigned.bar",
+  "changelog": [
+    {
+      "version": "1.5.0.20",
+      "items": [
+        "Ghi danh Cloud (ChungTD), email và BBM PIN trong Giới thiệu."
+      ]
+    }
+  ]
+}

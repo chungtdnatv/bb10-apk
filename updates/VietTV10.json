@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "app": "VietTV10",
+  "appId": "com.bb10toolkit.VietTV10",
+  "packageId": "testRel_it_VietTV10f5c00a3f",
+  "version": "1.0.1.3",
+  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/viettv10/VietTV10-1.0.1.3-credits-unsigned.bar",
+  "sha256": "11ebc2ef686b16441e448af8ac4be669ff74ad8aded62eb2690838eeb3768e67",
+  "bytes": 1028125,
+  "minimumOs": "10.3.1",
+  "notes": "Ghi danh Cloud (ChungTD), email và BBM PIN trong Giới thiệu.\nHiển thị đầy đủ phiên bản OTA trong trang Giới thiệu.\n",
+  "latestVersion": "1.0.1.3",
+  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/viettv10/VietTV10-1.0.1.3-credits-unsigned.bar",
+  "changelog": [
+    {
+      "version": "1.0.1.3",
+      "items": [
+        "Ghi danh Cloud (ChungTD), email và BBM PIN trong Giới thiệu.",
+        "Hiển thị đầy đủ phiên bản OTA trong trang Giới thiệu."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='utf-8'?>
+<qnx xmlns="http://www.qnx.com/schemas/application/1.0">
+    <id>com.bb10toolkit.VietTV10</id>
+    <name>VietTV10</name>
+    <author>Cloud (ChungTD) &lt;chungtd.natv@gmail.com&gt;</author>
+    <versionNumber>1.0.1</versionNumber>
+    <buildId>3</buildId>
+    <description>VietTV 10 - truyen hinh Viet Nam tren BlackBerry 10: VTV, dai dia phuong, tin tuc va giai tri trong mot danh sach. Tac gia: Cloud (ChungTD), chungtd.natv@gmail.com, BBM PIN 2C21B67C</description>
+    <configuration id="release" name="Device-Release">
+        <entryPointType>Qnx/Cascades</entryPointType>
+        <platformArchitecture>armle-v7</platformArchitecture>
+        <asset path="build/native/arm/VietTV10.so" entry="true" type="Qnx/Elf">VietTV10.so</asset>
+    </configuration>
+    <icon><image>icon.png</image></icon>
+    <initialWindow><systemChrome>none</systemChrome><autoOrients>true</autoOrients></initialWindow>
+    <asset path="icon.png">icon.png</asset>
+    <asset path="assets">assets</asset>
+    <permission system="true">run_native</permission>
+    <permission>access_internet</permission>
+    <permission>access_shared</permission>
+    <env var="LD_LIBRARY_PATH" value="app/native/lib:/usr/lib/qt4/lib" />
+</qnx>
