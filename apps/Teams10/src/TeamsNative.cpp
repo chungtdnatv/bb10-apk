@@ -1,9 +1,12 @@
 #include "TeamsNative.hpp"
+#include <bb/system/Clipboard>
 #include "TeamsRequestPolicy.hpp"
 #include "NotificationCursor.hpp"
 #include "FeaturePolicy.hpp"
 #include "BuildVersion.hpp"
 #include <QDir>
+#include <QCoreApplication>
+#include <QUuid>
 #include <QFileInfo>
 #include <QFile>
 #include <QTemporaryFile>
@@ -62,10 +65,11 @@ CURLcode tlsOptions(CURL *,void *ctx,void *) {
 bool safeRequest(const TeamsRequest &r) {
     QUrl url(r.url);
     if (url.scheme()!="https" || !url.userInfo().isEmpty() || !url.fragment().isEmpty() || url.port(443)!=443) return false;
-    if (r.method!="GET" && r.method!="POST") return false;
+    if (r.method!="GET" && r.method!="POST" && r.method!="PUT") return false;
     if (r.body.toUtf8().size()>64*1024) return false;
     TeamsRequestPolicy::Service service=TeamsRequestPolicy::route(url.host().toLower().toStdString(),std::string(url.encodedPath().constData()),r.method.toStdString());
     if(service==TeamsRequestPolicy::Denied)return false;
+    if(service==TeamsRequestPolicy::GraphUpload && (r.upload.isEmpty()||r.upload.size()>8*1024*1024))return false;
     if(service==TeamsRequestPolicy::ChatImage) {
         QString token=r.headers.value("X-Teams10-Media-Token").toString();
         if(token.isEmpty()||token.size()>16384||!QRegExp("[A-Za-z0-9._~-]+").exactMatch(token))return false;
@@ -86,7 +90,7 @@ void TeamsWorker::run() {
     if (!safeRequest(request)) { error="Blocked unexpected URL, method or headers"; return; }
     CURL *curl=curl_easy_init();
     if (!curl) { error="Cannot initialize HTTPS"; return; }
-    QByteArray url=request.url.toUtf8(), data=request.body.toUtf8(), ca=caFile.toUtf8();
+    QByteArray url=request.url.toUtf8(), data=request.method=="PUT"?request.upload:request.body.toUtf8(), ca=caFile.toUtf8();
     struct curl_slist *headers=0;
     QUrl requestUrl(request.url);
     TeamsRequestPolicy::Service service=TeamsRequestPolicy::route(requestUrl.host().toStdString(),requestUrl.encodedPath().constData(),request.method.toStdString());
@@ -113,8 +117,10 @@ void TeamsWorker::run() {
     curl_easy_setopt(curl,CURLOPT_HTTPHEADER,headers);
     curl_easy_setopt(curl,CURLOPT_USERAGENT,"Teams10/" TEAMS10_BUILD_VERSION " (BB10 native)");
     curl_easy_setopt(curl,CURLOPT_NOSIGNAL,1L);
-    curl_easy_setopt(curl,CURLOPT_CONNECTTIMEOUT,15L);
-    curl_easy_setopt(curl,CURLOPT_TIMEOUT,40L);
+    const bool history=service==TeamsRequestPolicy::ChatService && request.method=="GET";
+    const bool grant=request.headless&&service==TeamsRequestPolicy::OAuth;
+    curl_easy_setopt(curl,CURLOPT_CONNECTTIMEOUT,(grant||history||photo||chatImage)?7L:15L);
+    curl_easy_setopt(curl,CURLOPT_TIMEOUT,grant?12L:history?16L:photo?12L:40L);
     curl_easy_setopt(curl,CURLOPT_FOLLOWLOCATION,0L);
     curl_easy_setopt(curl,CURLOPT_PROTOCOLS,(long)CURLPROTO_HTTPS);
     curl_easy_setopt(curl,CURLOPT_SSL_VERIFYPEER,1L);
@@ -129,8 +135,9 @@ void TeamsWorker::run() {
     curl_easy_setopt(curl,CURLOPT_NOPROGRESS,0L);
     curl_easy_setopt(curl,CURLOPT_PROGRESSFUNCTION,progress);
     curl_easy_setopt(curl,CURLOPT_PROGRESSDATA,this);
-    if (request.method=="POST") {
-        curl_easy_setopt(curl,CURLOPT_POST,1L);
+    if (request.method=="POST"||request.method=="PUT") {
+        if(request.method=="PUT")curl_easy_setopt(curl,CURLOPT_CUSTOMREQUEST,"PUT");
+        else curl_easy_setopt(curl,CURLOPT_POST,1L);
         curl_easy_setopt(curl,CURLOPT_POSTFIELDS,data.constData());
         curl_easy_setopt(curl,CURLOPT_POSTFIELDSIZE,(long)data.size());
     }
@@ -189,7 +196,8 @@ void TeamsWorker::run() {
     responseHeaders=transfer.headers;
     curl_slist_free_all(headers); curl_easy_cleanup(curl);
 }
-TeamsNative::TeamsNative(QObject *parent,bool headless):QObject(parent),m_worker(0),m_db(0),m_settings("BB10Toolkit","Teams10"),m_recovery(false) {
+TeamsNative::TeamsNative(QObject *parent,bool headless):QObject(parent),m_worker(0),m_db(0),m_settings("BB10Toolkit","Teams10"),m_recovery(false),m_backgroundArmed(false),m_headless(headless) {
+    if(!headless)connect(QCoreApplication::instance(),SIGNAL(aboutToQuit()),this,SLOT(handoffOnExit()));
     if(QFileInfo("data/teams10_crash.flag").exists()){
         m_recovery=true;if(!headless)QFile::remove("data/teams10_crash.flag");recordEvent("recovery-mode");
     }
@@ -202,6 +210,7 @@ TeamsNative::TeamsNative(QObject *parent,bool headless):QObject(parent),m_worker
     if (sqlite3_open(path.toUtf8().constData(),&m_db)!=SQLITE_OK) {
         if (m_db) sqlite3_close(m_db); m_db=0;
     }
+    if (m_db) sqlite3_busy_timeout(m_db,250);
     if (m_db) sqlite3_exec(m_db,"CREATE TABLE IF NOT EXISTS cache(account TEXT NOT NULL,resource TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(account,resource))",0,0,0);
 }
 TeamsNative::~TeamsNative() {
@@ -210,18 +219,72 @@ TeamsNative::~TeamsNative() {
     if (m_db) sqlite3_close(m_db);
     curl_global_cleanup();
 }
+static QString localPath(const QString &input){
+ return input.startsWith("file:")?QUrl(input).toLocalFile():input;
+}
+static QString voiceDir(){return QDir::homePath()+"/voice21";}
+QString TeamsNative::recordUrl(){
+ if(!QDir().mkpath(voiceDir()))return QString();
+ return QUrl::fromLocalFile(voiceDir()+"/"+QUuid::createUuid().toString().mid(1,36)+".m4a").toString();
+}
+void TeamsNative::discardVoice(const QString &input){
+ QFileInfo f(localPath(input));
+ if(!f.isSymLink()&&f.absolutePath()==voiceDir()&&f.suffix()=="m4a")QFile::remove(f.absoluteFilePath());
+}
+QString TeamsNative::stageFile(const QString &input){
+ m_staged.clear();m_fileName.clear();
+ QFileInfo info(localPath(input));
+ const QString path=info.canonicalFilePath();
+ const QString shared=QDir(QDir::currentPath()+"/shared").canonicalPath();
+ if(!info.isFile()||info.isSymLink()||info.size()<=0||info.size()>8*1024*1024)return QString();
+ if((shared.isEmpty()||!path.startsWith(shared+"/"))&&info.absolutePath()!=voiceDir())return QString();
+ QString name=info.fileName().right(100);
+ name.replace(QRegExp("[^a-zA-Z0-9_.-]"),"_");
+ if(name.isEmpty()||name.endsWith("."))return QString();
+ QFile file(path);
+ if(!file.open(QIODevice::ReadOnly))return QString();
+ QByteArray bytes=file.read(8*1024*1024+1);
+ if(bytes.size()!=info.size()||!file.atEnd())return QString();
+ m_staged=bytes;
+ m_fileName="Teams10-"+QUuid::createUuid().toString().mid(1,36)+"-"+name;
+ return m_fileName;
+}
+void TeamsNative::dropFile(){m_staged.clear();m_fileName.clear();}
+bool TeamsNative::savePhoto(const QString &input){
+ QFileInfo source(localPath(input));
+ if(source.isSymLink()||source.suffix()!="png"||source.canonicalPath()!=QDir(QDir::homePath()+"/chat-images").canonicalPath()||!source.isFile())return false;
+ QString folder=QDir::currentPath()+"/shared/photos";
+ return QDir().mkpath(folder)&&QFile::copy(source.absoluteFilePath(),folder+"/Teams10-"+QUuid::createUuid().toString().mid(1,36)+".png");
+}
+bool TeamsNative::openMicrosoft(const QString &url){
+ QUrl u=QUrl::fromEncoded(url.toUtf8(),QUrl::StrictMode);
+ if(!u.isValid()||u.scheme()!="https"||!u.userInfo().isEmpty()||u.port(443)!=443)return false;
+ QString h=u.host().toLower();
+ if(h!="teams.microsoft.com"&&h!="teams.cloud.microsoft"&&h!="onedrive.live.com"&&h!="1drv.ms"&&!h.endsWith(".sharepoint.com"))return false;
+ bb::system::InvokeRequest req;
+ req.setTarget("sys.browser");req.setAction("bb.action.OPEN");req.setUri(u);
+ return m_invoke && m_invoke->invoke(req)!=0;
+}
 void TeamsNative::request(int id,const QString &method,const QString &url,const QString &body,const QVariantMap &headers) {
     recordEvent("request-queued");
-    TeamsRequest r; r.id=id; r.method=method; r.url=url; r.body=body; r.headers=headers;
+    TeamsRequest r; r.headless=m_headless;r.id=id; r.method=method; r.url=url; r.body=body; r.headers=headers;
+    if(method=="PUT"){
+        if(m_staged.isEmpty()||url!="https://graph.microsoft.com/v1.0/me/drive/root:/"+m_fileName+":/content"){
+            emit completed(id,0,QString(),"No matching selected file",QVariantMap());return;
+        }
+        r.upload=m_staged;dropFile();
+    }
     // Keep history/auth/send responsive when avatar downloads are queued.
     QUrl destination(r.url);
     TeamsRequestPolicy::Service type=TeamsRequestPolicy::route(destination.host().toStdString(),destination.encodedPath().constData(),r.method.toStdString());
     if(m_pending.size()>=64){emit completed(id,0,QString(),"Request queue full; try refresh",QVariantMap());return;}
-    int position=m_pending.size();
-    if(type!=TeamsRequestPolicy::Photo&&type!=TeamsRequestPolicy::ChatImage)for(int i=0;i<m_pending.size();i++){
-        QUrl u(m_pending[i].url);TeamsRequestPolicy::Service queued=TeamsRequestPolicy::route(u.host().toStdString(),u.encodedPath().constData(),m_pending[i].method.toStdString());
-        if(queued==TeamsRequestPolicy::Photo||queued==TeamsRequestPolicy::ChatImage||(queued==TeamsRequestPolicy::Directory&&type!=TeamsRequestPolicy::Directory)){position=i;break;}
-    }
+    r.priority=TeamsRequestPolicy::priority(type);
+    int position=0;
+    while(position<m_pending.size() && m_pending[position].priority<=r.priority)++position;
+    // Yield a media GET to interactive traffic. Never replay a POST or PUT.
+    if(m_worker && r.priority==0 && m_worker->request.priority>=2 &&
+       m_worker->request.method=="GET" && !m_worker->request.yielded)
+        m_worker->cancelled.testAndSetOrdered(0,2);
     m_pending.insert(position,r);
     startNext();
 }
@@ -234,7 +297,12 @@ void TeamsNative::startNext() {
 }
 void TeamsNative::finished() {
     TeamsWorker *done=m_worker; m_worker=0;
-    if(done->cancelled.fetchAndAddOrdered(0)&&done->request.headers.contains("X-Teams10-Cache-Key")) {
+    if(done->cancelled.fetchAndAddOrdered(0)==2 && !done->status){
+        done->request.yielded=true;
+        m_pending.append(done->request);
+        done->deleteLater();startNext();return;
+    }
+    if(done->cancelled.fetchAndAddOrdered(0)==1&&done->request.headers.contains("X-Teams10-Cache-Key")) {
         QFile::remove(QDir::homePath()+"/chat-images/"+done->request.headers.value("X-Teams10-Cache-Key").toString()+".png");
         done->status=0;done->body="";done->error="Request cancelled";
     }
@@ -243,6 +311,7 @@ void TeamsNative::finished() {
     done->deleteLater(); startNext();
 }
 void TeamsNative::abortAll() {
+    dropFile();
     m_pending.clear();
     if (m_worker) m_worker->cancelled.fetchAndStoreOrdered(1);
 }
@@ -266,12 +335,13 @@ QString TeamsNative::loadCache(const QString &account,const QString &resource) {
     return value;
 }
 bool TeamsNative::saveCache(const QString &account,const QString &resource,const QString &data) {
-    if (!m_db || account.isEmpty() || data.toUtf8().size()>4*1024*1024) return false;
+    const QByteArray bytes=data.toUtf8();
+    if (!m_db || account.isEmpty() || bytes.size()>4*1024*1024) return false;
     sqlite3_stmt *st=0;
     if (sqlite3_prepare_v2(m_db,"INSERT OR REPLACE INTO cache(account,resource,data) VALUES(?,?,?)",-1,&st,0)!=SQLITE_OK) return false;
     sqlite3_bind_text(st,1,account.toUtf8().constData(),-1,SQLITE_TRANSIENT);
     sqlite3_bind_text(st,2,resource.toUtf8().constData(),-1,SQLITE_TRANSIENT);
-    sqlite3_bind_text(st,3,data.toUtf8().constData(),-1,SQLITE_TRANSIENT);
+    sqlite3_bind_text(st,3,bytes.constData(),bytes.size(),SQLITE_STATIC);
     bool ok=sqlite3_step(st)==SQLITE_DONE; sqlite3_finalize(st); return ok;
 }
 bool TeamsNative::clearCache() {
@@ -286,8 +356,8 @@ void TeamsNative::recordEvent(const QString &event) const {
     if(file.open(QIODevice::WriteOnly|(file.size()>256*1024?QIODevice::Truncate:QIODevice::Append)))file.write((QString("Teams10 " TEAMS10_BUILD_VERSION ": ")+event+"\n").toUtf8());
 }
 QString TeamsNative::loadSession(){return m_session.load();}
-bool TeamsNative::saveSession(const QString &json){recordEvent("session-save");bool ok=m_session.save(json);recordEvent(ok?"session-saved":"session-save-error");return ok;}
-bool TeamsNative::clearSession(){bool ok=m_session.clear();if(ok){m_hub.clear();QDir dir(QDir::homePath()+"/avatars");foreach(QString f,dir.entryList(QDir::Files))dir.remove(f);QDir images(QDir::homePath()+"/chat-images");foreach(QString f,images.entryList(QDir::Files))images.remove(f);}return ok;}
+bool TeamsNative::saveSession(const QString &json){recordEvent("session-save");bool ok=m_session.save(json);if(ok)m_backgroundArmed=true;recordEvent(ok?"session-saved":"session-save-error");return ok;}
+bool TeamsNative::clearSession(){bool ok=m_session.clear();if(ok){m_backgroundArmed=false;m_hub.clear();QDir dir(QDir::homePath()+"/avatars");foreach(QString f,dir.entryList(QDir::Files))dir.remove(f);QDir images(QDir::homePath()+"/chat-images");foreach(QString f,images.entryList(QDir::Files))images.remove(f);}return ok;}
 QString TeamsNative::cachedChatImage(const QString &account,const QString &url) const {
     QUrl destination(url);
     if(account.isEmpty()||destination.scheme()!="https"||!destination.userInfo().isEmpty()||!destination.fragment().isEmpty()||destination.port(443)!=443||TeamsRequestPolicy::route(destination.host().toStdString(),destination.encodedPath().constData(),"GET")!=TeamsRequestPolicy::ChatImage)return QString();
@@ -295,16 +365,17 @@ QString TeamsNative::cachedChatImage(const QString &account,const QString &url) 
     QString file=QDir::homePath()+"/chat-images/"+key+".png";
     return QFileInfo(file).isFile()?QUrl::fromLocalFile(file).toString():QString();
 }
-void TeamsNative::requestChatImage(int id,const QString &url,const QString &account,const QString &token) {
+void TeamsNative::requestChatImage(int id,const QString &url,const QString &account,const QString &token,const QString &original) {
     QVariantMap headers;headers["Accept"]="image/png,image/jpeg,image/gif";
     headers["X-Teams10-Media-Token"]=token;
-    headers["X-Teams10-Cache-Key"]=chatImageKey(account,url);
+    headers["X-Teams10-Cache-Key"]=chatImageKey(account,original);
     request(id,"GET",url,QString(),headers);
 }
 void TeamsNative::releaseSession(){m_session.release();}
 QString TeamsNative::pendingChat() const{return m_pendingChat;}
 void TeamsNative::clearPendingChat(){m_pendingChat.clear();}
 void TeamsNative::invoked(const bb::system::InvokeRequest &request){
+ if(request.action()=="com.bb10toolkit.Teams10.RUN"){emit serviceWake();return;}
  if(request.mimeType()!="application/vnd.teams10.chat")return;
  bb::data::JsonDataAccess json;QVariantMap data=json.loadFromBuffer(request.data()).toMap();
  QString id=data.value("attributes").toMap().value("sourceId").toString();
@@ -312,21 +383,41 @@ void TeamsNative::invoked(const bb::system::InvokeRequest &request){
  if(id.size()>2048||(!id.startsWith("19:")&&!id.startsWith("8:")&&id!="48:notes"))return;
  m_pendingChat=id;emit openConversation();
 }
-void TeamsNative::observeChat(const QString &account,const QVariantMap &chat,bool visible){
+bool TeamsNative::copyMessage(const QString &text){
+ if(text.isEmpty())return false;
+ bb::system::Clipboard board;
+ board.clear();
+ return board.insert("text/plain",text.toUtf8());
+}
+bool TeamsNative::observeChat(const QString &account,const QVariantMap &chat,bool visible){
  QString id=chat.value("id").toString(),stamp=chat.value("stamp").toString();qint64 time=chat.value("timestamp").toLongLong();
- if(account.isEmpty()||id.isEmpty()||stamp.isEmpty()||time<=0)return;
+ if(account.isEmpty()||id.isEmpty()||stamp.isEmpty()||time<=0)return false;
  QString resource="observed:"+id,old=loadCache(account,resource);int newline=old.indexOf('\n');
  qint64 previous=newline>=0?old.left(newline).toLongLong():0;
- if(previous>time)return;
- bool shouldNotify=NotificationCursor::notify(previous,old.mid(newline+1).toStdString(),time,stamp.toStdString(),chat.value("own").toBool(),visible);
+ if(previous>time)return false;
+ bool shouldNotify=NotificationCursor::notify(NotificationCursor::baseline(previous,chat.value("baseline").toLongLong()),old.mid(newline+1).toStdString(),time,stamp.toStdString(),chat.value("own").toBool(),visible);
+ const QString key="unread:"+id;
+ const bool wasUnread=loadCache(account,key)=="1";
+ bool unread=wasUnread;
+ if(shouldNotify)unread=true;
+ if(visible||chat.value("own").toBool())unread=false;
+ const bool iconOnly=chat.value("iconOnly").toBool();
+ if(iconOnly){
+  if(wasUnread&&previous==time&&backgroundEnabled())
+   m_hub.post(id,chat.value("title").toString().left(160),chat.value("preview").toString().left(500),time,true,chat.value("faces").toStringList(),chat.value("group").toBool(),true);
+  return wasUnread;
+ }
  if(backgroundEnabled()&&shouldNotify){
   QString title=chat.value("title").toString(),preview=chat.value("preview").toString();
-  m_hub.post(id,title.left(160),preview.left(500),time,true);
+  m_hub.post(id,title.left(160),preview.left(500),time,true,chat.value("faces").toStringList(),chat.value("group").toBool());
  }
- saveCache(account,resource,QString::number(time)+"\n"+stamp);
+ if(unread!=wasUnread)saveCache(account,key,unread?"1":"0");
+ if(previous!=time||old.mid(newline+1)!=stamp)saveCache(account,resource,QString::number(time)+"\n"+stamp);
+ return unread;
 }
 void TeamsNative::markChatRead(const QString &account,const QString &id,qint64 through){
  if(account.isEmpty()||id.isEmpty()||through<=0)return;
+ if(loadCache(account,"observed:"+id).section('\n',0,0).toLongLong()<=through)saveCache(account,"unread:"+id,"0");
  m_hub.markRead(id,through);
 }
 QString TeamsNative::avatar(const QString &name,const QString &source){
@@ -335,9 +426,47 @@ QString TeamsNative::avatar(const QString &name,const QString &source){
  return QString("asset:///images/avatar-%1.png").arg((unsigned char)hash.at(0)%8);
 }
 
+void TeamsNative::handoffOnExit(){
+ if(!m_backgroundArmed||!backgroundEnabled())return;
+ m_backgroundArmed=false;
+ abortAll();
+ m_session.release();
+ invokeService();
+}
+QString TeamsNative::backgroundStatus(){
+ m_settings.sync();
+ QString last=m_settings.value("lastServicePoll").toString();
+ QString state=m_settings.value("serviceStatus").toString();
+ QDateTime beat=QDateTime::fromString(m_settings.value("serviceHeartbeat").toString(),Qt::ISODate);
+ qint64 age=beat.secsTo(QDateTime::currentDateTime());
+ QString note;
+ if(state.startsWith("start error"))note="BB10 không mở được dịch vụ nền. Kiểm tra quyền chạy nền.";
+ else if(!beat.isValid()||age<0||age>75)note="Chưa nhận được tín hiệu mới từ dịch vụ nền.";
+ else if(state=="UI owns session")note="Ứng dụng đang giữ phiên. Dịch vụ nền đang chờ.";
+ else if(state=="poll OK")note="Dịch vụ nền đã đồng bộ.";
+ else if(state=="throttled")note="Microsoft đang giới hạn tần suất đồng bộ.";
+ else if(state=="sign in again"||state=="access denied")note="Cần kiểm tra đăng nhập Microsoft.";
+ else note="Dịch vụ nền đang chờ thử lại.";
+ if(!last.isEmpty())note+="\nĐồng bộ nền gần nhất "+last;
+ return note;
+}
+void TeamsNative::wakeBackground(){
+ if(!m_headless&&backgroundEnabled())invokeService();
+}
+void TeamsNative::ensureBackground(){
+ if(!backgroundEnabled())return;
+ m_settings.sync();
+ QDateTime beat=QDateTime::fromString(m_settings.value("serviceHeartbeat").toString(),Qt::ISODate);
+ qint64 age=beat.secsTo(QDateTime::currentDateTime());
+ if(!beat.isValid()||age<0||age>75)invokeService();
+}
 void TeamsNative::startBackground(){
  if(!backgroundEnabled())return;
+ m_backgroundArmed=true;
+ invokeService();
  recordEvent("hub-start");m_hub.init();recordEvent("hub-ready");
+}
+void TeamsNative::invokeService(){
  bb::system::InvokeRequest req;req.setTarget("com.bb10toolkit.Teams10.service");req.setAction("com.bb10toolkit.Teams10.RUN");req.setMimeType("application/vnd.teams10.background");req.setUri(QUrl("headless:teams10"));bb::system::InvokeTargetReply *reply=m_invoke->invoke(req);if(reply)connect(reply,SIGNAL(finished()),this,SLOT(backgroundStarted()));
 }
 bool TeamsNative::backgroundEnabled() const{return FeaturePolicy::backgroundEnabled();}

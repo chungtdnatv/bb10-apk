@@ -7,6 +7,7 @@ Container {
     property variant imageItems: []
     property bool initialized: false
     signal retryRequested()
+    signal viewRequested(string url)
     visible: imageItems.length>0
     function rebuild() {
         var previous=imageItems;imageItems=[];
@@ -42,6 +43,7 @@ Container {
                 preferredHeight: Math.max(ui.du(8),Math.min(ui.du(50),gallery.imageWidth*tile.ratio))
                 scalingMethod: ScalingMethod.AspectFit
                 accessibility.name: tile.caption
+                gestureHandlers: [TapHandler { onTapped: { if(tile.source)gallery.viewRequested(tile.source); } }]
             }
             ActivityIndicator {
                 visible: tile.phase==="loading"||tile.phase==="queued"

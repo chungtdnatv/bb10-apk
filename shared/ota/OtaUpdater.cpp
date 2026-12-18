@@ -123,6 +123,7 @@ void OtaUpdater::invoked(){
 
 bool OtaUpdater::downloadable()const{return !m_url.isEmpty()&&!OtaPolicy::newer(m_current.toStdString(),m_latest.toStdString());}
 bool OtaUpdater::directInstallAvailable()const{
+ if(m_app=="Facebook10Preview")return false;
  const char *paths[]={"/q/__upd","/bin/__upd","/bin/__pps","/bin/__android_install","/base/bin/__root","/bin/__root","/base/sbin/__root","/q/__root","/base/bin/u_root","/bin/__apps"};
  for(unsigned i=0;i<sizeof(paths)/sizeof(paths[0]);i++)if(QFileInfo(paths[i]).isExecutable())return true;return QFileInfo("/pps/system/installer/upd/current").isWritable();
 }

@@ -91,7 +91,7 @@ int main(int argc,char **argv) {
   assert(file.open(QIODevice::ReadWrite));char c;assert(file.read(&c,1)==1);c^=1;file.seek(0);file.write(&c,1);file.close();assert(!store.load(plain));return 0;
  }
  if(mode=="controller") {
-  QTcpServer server;assert(server.listen(QHostAddress::LocalHost,0));CameraController app(0,dir);
+  QTcpServer server;assert(server.listen(QHostAddress::LocalHost,0));CameraController app(0,dir);assert(app.copyPin());
   assert(app.storageReady()&&app.cameras().isEmpty());QVariantMap row=fields(server.serverPort());assert(app.saveCamera(row).isEmpty());
   QVariantMap publicRow=app.cameras()[0].toMap();QString id=publicRow.value("id").toString();assert(!id.isEmpty()&&!publicRow.contains("password")&&publicRow.value("hasPassword").toBool());
   row["id"]=id;row["password"]="";row["name"]="Renamed";assert(app.saveCamera(row).isEmpty());assert(app.cameras().size()==1);
@@ -107,7 +107,7 @@ int main(int argc,char **argv) {
   assert(app.deleteCamera(id));assert(app.cameras().isEmpty());CameraController reopened(0,dir);assert(reopened.storageReady()&&reopened.cameras().isEmpty());return 0;
  }
  if(mode=="audio-fallback") {
-  QTcpServer server;assert(server.listen(QHostAddress::LocalHost,0));CameraController app(0,dir);
+  QTcpServer server;assert(server.listen(QHostAddress::LocalHost,0));CameraController app(0,dir);assert(app.copyPin());
   assert(app.saveCamera(fields(server.serverPort())).isEmpty());QString id=app.cameras()[0].toMap().value("id").toString();
   failAudio=true;app.playCamera(id,false,"group");wait(app);
   assert(starts==2&&app.playing()&&!app.audioAvailable());assert(app.status().contains(QString::fromUtf8("do lỗi")));
@@ -126,7 +126,7 @@ int main(int argc,char **argv) {
   CameraController app(0,dir);assert(!app.storageReady());assert(!app.saveCamera(fields(554)).isEmpty());assert(file.open(QIODevice::ReadOnly)&&file.readAll()==before);return 0;
  }
  if(mode=="persist") {
-  QTcpServer server;assert(server.listen(QHostAddress::LocalHost,0));CameraController app(0,dir);
+  QTcpServer server;assert(server.listen(QHostAddress::LocalHost,0));CameraController app(0,dir);assert(app.copyPin());
   assert(app.saveCamera(fields(server.serverPort())).isEmpty());return 0;
  }
  if(mode=="restore") {

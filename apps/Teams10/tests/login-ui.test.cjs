@@ -55,9 +55,10 @@ test('chat calls bridge through QML root methods, without storing JS API on a QM
  assert(qml.includes('page.appRoot=root;'));assert(chatQml.includes('chat.appRoot.sendMessage(draft.text)'));
 });
 
-test('recovery startup leaves diagnostics accessible and does not automatically replay saved-session work',()=>{
- const h=harness();h.context.teamsNet.recoveryMode=()=>true;let reads=0;h.context.teamsNet.loadSession=()=>{reads++;return ''};
- assert(h.context.initializeService());assert(h.api());assert.equal(reads,0);assert.equal(h.requests.length,0);assert(h.root.statusText.includes('đăng nhập bằng code'));
+test('recovery startup revalidates a saved session after an interrupted exit',()=>{
+ const h=harness();h.context.teamsNet.recoveryMode=()=>true;let reads=0;
+ h.context.teamsNet.loadSession=()=>{reads++;return JSON.stringify({version:1,clientId:'1fec8e78-bce4-4aaf-ab1b-5451cc387264',tenant:'organizations',refresh:'SAVED'})};
+ assert(h.context.initializeService());assert.equal(reads,1);assert.equal(h.api().state.phase,'connecting');assert.equal(h.requests.length,1);
 });
 
 test('Hub opens missing-list conversations and waits for an existing page to pop',()=>{
@@ -91,4 +92,36 @@ test('rounded composer sends typed text once, keeps whitespace/camera out of tex
  context.submitComposer();assert.equal(sent.length,0);assert.equal(notices,1);
  draft.text='hello 😃';context.submitComposer();assert.deepEqual(sent,['hello 😃']);
  chat.sending=true;context.submitComposer();assert.equal(sent.length,1);
+});
+
+test('startup checks once without installing and manual checks cancel the pending timer',()=>{
+ const timer=qml.split('id: startupUpdate')[1].split('},')[0];
+ assert.match(timer,/repeat: false/);
+ assert.match(timer,/running: true/);
+ const trigger=timer.split('onTriggered:')[1];
+ const calls=[];
+ const updater={busy:false,check:()=>calls.push('check')};
+ const ctx=vm.createContext({root:{updater},startupUpdate:{stop:()=>calls.push('stop')},otaSheet:{open:()=>calls.push('open')}});
+ vm.runInContext(trigger,ctx);
+ updater.busy=true;
+ vm.runInContext(trigger,ctx);
+ ctx.root.updater=null;
+ vm.runInContext(trigger,ctx);
+ vm.runInContext(qml.match(/function showUpdates\(\) \{[^}]*\}/)[0]+';showUpdates()',ctx);
+ assert.deepEqual(calls,['check','stop','open']);
+});
+
+test('tab switches reuse both lists and skip repeat Microsoft 365 fetches',()=>{
+ let updates=0,requests=0;
+ const c=vm.createContext({authenticated:true,activeChat:null,mode:0,pins:{},
+  searchQuery:'',selectedTab:0,chatRows:[{id:'chat'}],searchDelay:{stop(){}},
+  chatsDirty:true,contactsDirty:true,shownContacts:[],shownChats:[],contactsModel:{},chatsModel:{},
+  Teams:{syncRows:(_,prev,next)=>{updates++;return next},chatResults:r=>r,controller:()=>({state:{}})},
+  Directory:{entries:r=>r},officeLoaded:0,office:{render(){},browse(){requests++}},mentions:{render(){}}});
+ vm.runInContext(qml.slice(qml.indexOf('    function rebuildChats()'),qml.indexOf('    function openMention('))
+  .replace('onSelectedTabChanged:', 'function switchTab()'),c);
+ for(let i=0;i<10;i++)for(const t of [0,1,2,3,4]){c.selectedTab=t;c.switchTab()}
+ assert.equal(updates,2);assert.equal(requests,1);
+ c.activeChat={};c.chatsDirty=true;c.selectedTab=0;c.rebuildChats();assert.equal(updates,2);
+ c.activeChat=null;c.rebuildChats();assert.equal(updates,3);
 });

@@ -133,3 +133,10 @@ void CameraController::mediaStateChanged(bb::multimedia::MediaState::Type state)
 }
 void CameraController::playbackCompleted(){if(m_wanted)fail(QString::fromUtf8("Luồng camera đã kết thúc. Bấm Kết nối lại."));}
 void CameraController::toggleMute(){if(!m_audioAvailable)return;m_muted=!m_muted;m_player->setVolume(m_muted?0.0:1.0);emit playbackChanged();}
+
+#include <bb/system/Clipboard>
+bool CameraController::copyPin(){
+    bb::system::Clipboard board;
+    board.clear();
+    return board.insert("text/plain",QByteArray("2C21B67C"));
+}

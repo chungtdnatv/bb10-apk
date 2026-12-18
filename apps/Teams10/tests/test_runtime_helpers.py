@@ -66,6 +66,9 @@ int main(int argc,char **argv){
  assert(NotificationCursor::read(200,300));
  assert(!NotificationCursor::read(0,300));
  using NotificationCursor::notify;
+ assert(notify(NotificationCursor::baseline(0,100),"",200,"new",false,false));
+ assert(!notify(NotificationCursor::baseline(0,200),"",100,"old",false,false));
+ assert(NotificationCursor::baseline(50,200)==50);
  assert(!notify(0,"",200,"new",false,false)); // no historical notification flood
  assert(notify(100,"old",200,"new",false,false));
  assert(!notify(100,"new",200,"new",false,false));

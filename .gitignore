@@ -4,3 +4,5 @@
 /apps/*/build/
 /.cache/
 /.tools/
+
+/originals/*/

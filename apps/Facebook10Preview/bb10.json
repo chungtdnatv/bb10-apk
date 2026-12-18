@@ -1,0 +1,5 @@
+{
+  "build_script": "scripts/build.sh",
+  "output": "build/Facebook10Preview-unsigned.bar",
+  "tests": [["python3","tests/security.py"]]
+}

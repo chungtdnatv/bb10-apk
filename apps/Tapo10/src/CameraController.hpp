@@ -41,7 +41,8 @@ public:
  bool muted()const{return m_muted;}
  bool audioAvailable()const{return m_audioAvailable;}
  bool storageReady()const{return m_storageReady;}
- Q_INVOKABLE QVariantMap camera(const QString &id) const;
+ Q_INVOKABLE bool copyPin();
+    Q_INVOKABLE QVariantMap camera(const QString &id) const;
  Q_INVOKABLE QString saveCamera(const QVariantMap &fields);
  Q_INVOKABLE bool deleteCamera(const QString &id);
  Q_INVOKABLE void playCamera(const QString &id,bool hd,const QString &windowGroup);

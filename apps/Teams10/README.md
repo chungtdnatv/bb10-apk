@@ -1,4 +1,35 @@
-# Teams10 1.1.2.15 — native BB10 Microsoft 365 chat
+# Teams10 1.1.2.24 — native BB10 Microsoft 365 chat
+
+## Hub avatars and previews (1.1.2.24)
+
+Hub uses an 81px sender portrait or member collage with a content-specific PNG name. Shared storage and UDS access are required for dynamic icons. A late photo updates an existing unread item silently. While idle in Chat or Mentions, prefetch the calendar and ten messages each for the ten most recent chats, one request at a time. Opening another chat fetches its own first page. Previews do not clear unread state.
+
+## Session recovery and live chat (1.1.2.23)
+
+After an interrupted exit, Teams10 validates the saved session and retries temporary failures with backoff. The foreground conversation polls every four seconds and can show the latest text from the chat list while history loads. The headless service checks periodically while BB10 allows it to run.
+
+## Navigation performance (1.1.2.22)
+
+Chat and Directory keep separate list models. The UI batches initial rows, applies row changes, and defers hidden list updates until return. Search waits 160 ms after typing. A blank chat page is prepared after 850 ms on Chat or Directory. The 365 tab reuses results for up to a minute between automatic refreshes. Manual refresh is still available.
+
+Host tests cover 200 synthetic chats, 500 message rows and repeated tab changes. These count operations only. Device latency and memory use need validation on BB10.
+
+## Microsoft 365 and personal mentions (1.1.2.21)
+
+See the [Vietnamese guide](../../docs/teams10-21-vi.md) for scan limits, read status, Graph features and OneDrive sharing. Live tenant and device testing is pending.
+
+## Chat and Hub (1.1.2.19)
+
+This build includes both planned chat and UI milestones. See the
+[Vietnamese feature guide, shared thumbnail storage and device checks](../../docs/teams10-19-vi.md).
+Message actions and filters operate locally. Pinned conversations, saved
+message snapshots, drafts and appearance settings are scoped to the account.
+The Hub receives contact thumbnails or a generated group mosaic when available.
+
+## Experimental Linux call bridge (1.1.2.17)
+
+See [setup, privacy and limitations](../../docs/teams10-linux-vi.md). The computer runs Teams. BB10 supplies audio and optional video.
+
 
 ## Inline chat images (1.1.2.15)
 
@@ -14,8 +45,8 @@ redirects are not followed. API/chat requests take priority over queued images.
 Private, account-scoped PNG previews preserve aspect ratio and are removed on
 logout. Downloads are bounded to 8 MiB, input dimensions to 4096 per side / 12 MP,
 and previews to 1280 per side. The disk cache is bounded by count and size. PNG,
-JPEG and the first GIF frame are supported; WebP, SharePoint/OneDrive file
-attachments, image upload and a full-screen image viewer are not implemented.
+JPEG and the first GIF frame are supported; WebP and inline file
+attachments are unsupported. Version 1.1.2.21 shares uploads via OneDrive links. Full-screen viewing was added in 1.1.2.19.
 Host tests, QML syntax checks and the native ARM build pass; authenticated image
 loading and rendering still require device validation. See
 [Vietnamese release/device checks](../../docs/teams10-chat-images-vi.md).
@@ -162,7 +193,7 @@ reception. Polling checks the latest summary per conversation, not every
 intermediate event, and does not download all history while closed. Hardware
 validation must include closing the UI and sending a message from another device.
 
-No calls, channels, new-chat creation, media upload, read receipts, rich cards,
+No in-app audio or video calls, channels, new-chat creation, media upload, read receipts, rich cards,
 Trouter realtime push or sovereign clouds. Up to 500 messages cached per chat;
 text send <=6,000 UTF-16 units and <=24,000 JSON UTF8 bytes. Old edits/deletions
 outside fetched windows aren't guaranteed to update. Internal endpoints may change.
@@ -183,3 +214,40 @@ MIT toolkit and squads-app notices retained; Python html.entities reference
 names retain the PSF notice. Mozilla CA store from certifi 2026.10.19 is MPL2.0.
 SDK Qt/curl/OpenSSL/SQLite/UDS are system dependencies. Historical Graph-only
 controller/tests in `compat/` are not shipped or executed by the app.
+
+## Direct call links (development)
+
+In a one-to-one chat choose voice or video, verify the recipient's work/school
+UPN, then generate a QR code or copy the link. Scan with a supported phone
+signed into Teams as the caller. Confirm the recipient and mode there.
+The QR encoder runs offline. Clipboard contents remain accessible after logout.
+See [BB10 call options and device checks](../../docs/teams10-calls-vi.md).
+
+## OTA (1.1.2.16)
+
+The UI checks the Teams10 feed once six seconds after launch. The login screen
+and Profile allow manual checks. The chat list offers an update when the feed
+advertises a newer version. Downloads and installation require user action.
+On devices without installer permissions, download the BAR and sideload it.
+
+For the next release, increment the descriptor buildId and BuildVersion.hpp
+fallback, update the expected package version in tests/test_package.py, and
+build both binaries. Follow [OTA publication](../../docs/ota-vi.md) to generate
+updates/Teams10.json from the versioned BAR. Publish both files together on
+bb10-bar-toolkit. The updater cannot see a release on a local branch.
+
+### 1.1.2.25
+
+Tin trả lời hiển thị khung trích dẫn với tên, avatar và nội dung gốc. Có thể hủy trích dẫn khi soạn. Nếu ảnh gốc quá lớn hoặc không giải mã được, ứng dụng thử tải ảnh thu nhỏ một lần. Tin có nhiều tệp cho phép chọn từng liên kết Office/PDF để mở bằng trình duyệt, sao chép hoặc yêu cầu tải xuống trên SharePoint và OneDrive. Việc đọc tệp phụ thuộc vào quyền truy cập và trình duyệt BB10.
+
+### 1.1.2.26
+
+Nhắc tôi gom các lượt tag đã đồng bộ từ chat và kênh vào cùng danh sách, giữ tối đa 200 mục. Trong Microsoft 365, mục Lịch có chế độ ngày, tuần và tháng theo giờ thiết bị. Ô có lịch hiển thị số sự kiện. Chạm ô để xem chi tiết ngày. Lịch lấy một trang Graph mỗi lần, tối đa 100 mục cho ngày và 1.000 mục cho tuần hoặc tháng.
+
+### 1.1.2.27
+
+Chat hiển thị bảng HTML và Markdown theo hàng và cột, cuộn ngang khi bảng rộng. Giới hạn 120 ô dạng lưới mỗi tin để giảm bộ nhớ trên BB10. Các bảng vượt giới hạn hiển thị dạng văn bản có dấu phân cột. Workflows hỗ trợ đọc văn bản, FactSet và bảng từ Adaptive Card, MessageCard và thẻ Swift. Không thực thi hành động hoặc gửi biểu mẫu. Tin cũ cần tải lại từ Teams để có định dạng mới.
+
+### 1.1.2.28
+
+Khi đóng bình thường, UI nhả khóa phiên và gọi dịch vụ nền. Dịch vụ tái sử dụng quyền truy cập còn hạn trong RAM, nhả khóa khi chờ phản hồi danh sách và kiểm tra lại phiên trước khi đăng Hub. Sau lần đồng bộ thành công, lần kế tiếp được lên lịch sau 20 giây. Khi mở lại, kiểm tra vùng đã lưu trước và ưu tiên lịch sử chat. Mục Tài khoản hiển thị thời điểm đồng bộ nền gần nhất. BB10 cần cấp quyền headless liên tục. Buộc dừng hoặc thu hồi quyền có thể làm gián đoạn thông báo.

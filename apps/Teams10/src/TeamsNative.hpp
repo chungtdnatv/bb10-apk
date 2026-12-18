@@ -13,8 +13,11 @@
 namespace bb { namespace system { class InvokeManager; } }
 
 struct TeamsRequest {
-    int id;
+    int id,priority;
+    bool yielded,headless;
+    TeamsRequest():id(0),priority(1),yielded(false),headless(false){}
     QString method,url,body;
+    QByteArray upload;
     QVariantMap headers;
 };
 class TeamsWorker : public QThread {
@@ -33,20 +36,30 @@ public:
     explicit TeamsNative(QObject *parent=0,bool headless=false);
     ~TeamsNative();
     Q_INVOKABLE void request(int id,const QString &method,const QString &url,const QString &body,const QVariantMap &headers);
+    Q_INVOKABLE QString stageFile(const QString &path);
+    Q_INVOKABLE void dropFile();
+    Q_INVOKABLE QString recordUrl();
+    Q_INVOKABLE void discardVoice(const QString &path);
+    Q_INVOKABLE bool savePhoto(const QString &path);
+    Q_INVOKABLE bool openMicrosoft(const QString &url);
+    Q_INVOKABLE bool copyMessage(const QString &text);
     Q_INVOKABLE void abortAll();
     Q_INVOKABLE QString decodeBase64Url(const QString &part) const;
     Q_INVOKABLE QString loadSession();
     Q_INVOKABLE bool saveSession(const QString &json);
     Q_INVOKABLE bool clearSession();
-    void releaseSession();
+    Q_INVOKABLE void releaseSession();
+    Q_INVOKABLE QString backgroundStatus();
+    Q_INVOKABLE void wakeBackground();
+    Q_INVOKABLE void ensureBackground();
     void reloadSettings();
-    Q_INVOKABLE void observeChat(const QString &account,const QVariantMap &chat,bool visible);
+    Q_INVOKABLE bool observeChat(const QString &account,const QVariantMap &chat,bool visible);
     Q_INVOKABLE void markChatRead(const QString &account,const QString &id,qint64 through);
     Q_INVOKABLE bool recoveryMode() const;
     Q_INVOKABLE bool photosEnabled() const;
     Q_INVOKABLE QString cachedAvatar(const QString &url) const;
     Q_INVOKABLE QString cachedChatImage(const QString &account,const QString &url) const;
-    Q_INVOKABLE void requestChatImage(int id,const QString &url,const QString &account,const QString &token);
+    Q_INVOKABLE void requestChatImage(int id,const QString &url,const QString &account,const QString &token,const QString &original);
     Q_INVOKABLE QString avatar(const QString &name,const QString &source=QString());
     Q_INVOKABLE void startBackground();
     Q_INVOKABLE bool backgroundEnabled() const;
@@ -60,15 +73,20 @@ public:
     Q_INVOKABLE bool clearCache();
     Q_INVOKABLE void recordEvent(const QString &event) const;
 signals:
+    void serviceWake();
     void openConversation();
     void pollTick();
     void completed(int id,int status,const QString &body,const QString &error,const QVariantMap &headers);
 private slots:
+    void handoffOnExit();
     void finished();
     void backgroundStarted();
     void invoked(const bb::system::InvokeRequest &request);
 private:
+    void invokeService();
     void startNext();
+    QString m_fileName;
+    QByteArray m_staged;
     QList<TeamsRequest> m_pending;
     TeamsWorker *m_worker;
     sqlite3 *m_db;
@@ -78,6 +96,6 @@ private:
     TeamsHub m_hub;
     bb::system::InvokeManager *m_invoke;
     QString m_pendingChat;
-    bool m_recovery;
+    bool m_recovery,m_backgroundArmed,m_headless;
 };
 #endif

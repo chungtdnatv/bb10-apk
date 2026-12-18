@@ -1,8 +1,16 @@
 # BB10 BAR Toolkit
 
 Tạo app native C++/QML, build ARMv7 và xuất `.bar` cho BlackBerry 10.
-Repo có source **Zalo10**, dịch vụ nền **Zalo10Headless**, giao diện mới,
-app mẫu **Hello10**, template tạo app và source/config của hai toolchain liên quan.
+[Bản đồ dự án và hướng dẫn quản lý file](docs/workspace-vi.md) · [Skill bb10-bar](.agents/skills/bb10-bar/SKILL.md)
+
+```sh
+python3 bb10.py find --kind source
+python3 bb10.py locate Teams10 main.qml
+python3 bb10.py check Teams10
+python3 bb10.py find --kind original
+```
+
+Mỗi lệnh build cần tên app cụ thể. Bản lưu chính nằm ở `dist/<app>/<version>/<sha256>/` cùng build.json. Đường dẫn xuất nhanh và URL OTA cũ vẫn được giữ.
 
 ## Build nhanh
 

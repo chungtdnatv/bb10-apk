@@ -21,6 +21,11 @@ int main() {
  assert(route("login.microsoftonline.com","/a%2Fb/oauth2/token","POST")==Denied);
  assert(route("graph.microsoft.com","/v1.0/me","GET")==GraphProfile);
  assert(route("graph.microsoft.com","/v1.0/me","POST")==Denied);
+ assert(route("graph.microsoft.com","/v1.0/me/calendarView","GET")==Graph365);
+ assert(route("graph.microsoft.com","/v1.0/teams/abc/channels/chan/messages","GET")==Graph365);
+ assert(route("graph.microsoft.com","/v1.0/chats","POST")==Graph365);
+ assert(route("graph.microsoft.com","/v1.0/me/drive/root:/Teams10-test.jpg:/content","PUT")==GraphUpload);
+ assert(route("graph.microsoft.com","/v1.0/me/drive/root:/other.jpg:/content","PUT")==Denied);
  assert(route("graph.microsoft.com","/v1.0/chats","GET")==Denied);
  assert(route("teams.microsoft.com","/api/authsvc/v1.0/authz","POST")==MediaAuth);
  assert(route("teams.microsoft.com","/api/authsvc/v1.0/authz","GET")==Denied);
@@ -28,6 +33,8 @@ int main() {
  for(int i=0;i<4;++i){
    assert(route(mediaHosts[i],"/v1/objects/0-ea-123_test/views/imgo","GET")==ChatImage);
    assert(route(mediaHosts[i],"/v1/objects/abc/views/imgt1","GET")==ChatImage);
+   assert(route(mediaHosts[i],"/v1/objects/abc/views/imgpsh_preview","GET")==ChatImage);
+   assert(route(mediaHosts[i],"/v1/objects/abc/views/imgt3","GET")==ChatImage);
    assert(route(mediaHosts[i],"/v1/objects/abc/views/imgpsh_fullsize","GET")==ChatImage);
    assert(route(mediaHosts[i],"/v1/objects/abc/views/imgo","POST")==Denied);
    assert(route(mediaHosts[i],"/v1/objects/../views/imgo","GET")==Denied);

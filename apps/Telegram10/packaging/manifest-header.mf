@@ -1,0 +1,50 @@
+Archive-Manifest-Version: 1.1
+Archive-Created-By: BlackBerry Tablet OS Elf BAR Packager 1.4.2
+
+Package-Type: application
+Package-Author: Chung
+Package-Author-Id: testQkIxMCBUb29sa2l0ICAgICA
+Package-Name: com.bb10toolkit.Telegram10
+Package-Id: testRel_telegram107b85d8ac
+Package-Version: 1.0.0.1
+Package-Version-Id: testMS4wLjAuNCAgICAgICAgICA
+Package-Architecture: armle-v7
+
+Application-Name: Telegram10
+Application-Id: testRel_telegram107b85d8ac
+Application-Description: Native Cascades application
+Application-Version: 1.0.0.1
+Application-Version-Id: testMS4wLjAuNCAgICAgICAgICA
+Application-Requires-System: BlackBerry 10/10.3.1.0
+Application-Development-Mode: false
+
+Entry-Point-Name: Telegram10
+Entry-Point-Key: Telegram10
+Entry-Point: LD_LIBRARY_PATH=app/native/lib:/usr/lib/qt4/lib app/native/Telegram10.so
+Entry-Point-Type: Qnx/Cascades
+Entry-Point-Icon: native/icon.png
+Entry-Point-Orientation: auto
+Entry-Point-User-Actions: access_internet,post_notification,run_when_backgrounded,access_shared,use_camera,record_audio
+Entry-Point-System-Actions: run_native
+
+
+Entry-Point-Name: Telegram10 Service
+Entry-Point-Key: Telegram10Service
+Entry-Point: LD_LIBRARY_PATH=app/native/lib:/usr/lib/qt4/lib app/native/Telegram10Service
+Entry-Point-Type: Qnx/Elf
+Entry-Point-User-Actions: access_internet,post_notification,run_when_backgrounded,access_shared
+Entry-Point-System-Actions: run_native,_sys_run_headless,_sys_headless_nostop,_sys_headless_xlarge
+
+Invoke-Target-Key: com.bb10toolkit.Telegram10.service
+Invoke-Target-Label: Telegram10 Service
+Invoke-Target-Entry-Point-Ref: Telegram10Service
+Invoke-Target-Type: application.headless
+Invoke-Target-Filter: actions=bb.action.system.STARTED;types=application/vnd.blackberry.system.event.STARTED;uris=data://local;
+Invoke-Target-Filter: actions=bb.action.system.UPDATED;types=application/vnd.blackberry.system.event.UPDATED;uris=data://local;
+Invoke-Target-Filter: actions=com.bb10toolkit.Telegram10.RUN;types=application/vnd.telegram10.background;uris=headless:;
+
+Invoke-Target-Key: com.bb10toolkit.Telegram10.open
+Invoke-Target-Label: Telegram10
+Invoke-Target-Entry-Point-Ref: Telegram10
+Invoke-Target-Type: application
+Invoke-Target-Filter: actions=bb.action.OPEN;types=application/vnd.telegram10.chat;

@@ -1,3 +1,5 @@
+#include "CallMedia.hpp"
+#include "CallBridge.hpp"
 #include "TeamsNative.hpp"
 #include "../../../shared/ota/OtaUpdater.hpp"
 #include "CrashLog.hpp"
@@ -21,11 +23,15 @@ Q_DECL_EXPORT int main(int argc,char **argv) {
     stage("Application created");
     stage("before native bridge");
     TeamsNative native;
+    CallBridge calls;
+    CallMedia media;
     OtaUpdater ota("Teams10",QString::fromLatin1(TEAMS10_BUILD_VERSION),&app);
     QObject::connect(&ota,SIGNAL(installSubmitted()),&app,SLOT(quit()));
     stage("native bridge ready");
     QmlDocument *document=QmlDocument::create("asset:///main.qml").parent(&app);
     document->setContextProperty("teamsNet",&native);
+    document->setContextProperty("teamsCalls",&calls);
+    document->setContextProperty("callMedia",&media);
     document->setContextProperty("ota",&ota);
     AbstractPane *root=document->createRootObject<AbstractPane>();
     if(!root) {

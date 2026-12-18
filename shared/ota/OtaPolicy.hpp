@@ -4,14 +4,20 @@
 #include <string>
 namespace OtaPolicy {
 inline std::string appId(const std::string &app){
+ if(app=="Facebook10Preview")return "com.chungtd.Facebook10Preview";
  if(app=="Teams10")return "com.bb10toolkit.Teams10";
  if(app=="Zalo10")return "com.BerryLife.Zalo10";
+ if(app=="VietTV10")return "com.bb10toolkit.VietTV10";
+ if(app=="Anki10")return "com.bb10toolkit.Anki10";
  if(app=="Tapo10")return "com.bb10toolkit.Tapo10";
  return "";
 }
 inline std::string packageId(const std::string &app){
+ if(app=="Facebook10Preview")return "testRel_ok10Previewe2def241";
  if(app=="Teams10")return "testRel_kit_Teams105d440259";
  if(app=="Zalo10")return "testRel_Life_Zalo108ff545d2";
+ if(app=="VietTV10")return "testRel_it_VietTV10f5c00a3f";
+ if(app=="Anki10")return "testRel_lkit_Anki1014a5c926";
  if(app=="Tapo10")return "testRel_lkit_Tapo10345d07c7";
  return "";
 }
@@ -29,7 +35,7 @@ inline bool digest(const std::string &s){if(s.size()!=64)return false;for(size_t
 inline bool artifact(const std::string &app,const std::string &ver,const std::string &url){
  if(appId(app).empty())return false;
  unsigned numbers[4];if(!version(ver,numbers))return false;
- std::string folder=app=="Teams10"?"teams10":app=="Zalo10"?"zalo10":"tapo10";
+ std::string folder=app=="Facebook10Preview"?"facebook10preview":app=="VietTV10"?"viettv10":app=="Anki10"?"anki10":app=="Teams10"?"teams10":app=="Zalo10"?"zalo10":"tapo10";
  std::string prefix="https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/"+folder+"/"+app+"-"+ver+"-";
  if(url.compare(0,prefix.size(),prefix)!=0||url.size()<prefix.size()+5||url.substr(url.size()-4)!=".bar")return false;
  std::string tail=url.substr(prefix.size());if(tail.find("..")!=std::string::npos)return false;

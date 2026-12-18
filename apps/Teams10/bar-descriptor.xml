@@ -4,7 +4,7 @@
     <name>Teams10</name>
     <author>Chung</author>
     <versionNumber>1.1.2</versionNumber>
-    <buildId>15</buildId>
+    <buildId>29</buildId>
     <description>Native Cascades application</description>
     <configuration id="release" name="Device-Release">
         <entryPointType>Qnx/Cascades</entryPointType>
@@ -32,6 +32,8 @@
         <filter><action>bb.action.OPEN</action><mime-type>application/vnd.teams10.chat</mime-type></filter>
     </invoke-target>
     <permission>access_internet</permission>
+    <permission>record_audio</permission>
+    <permission>use_camera</permission>
     <permission>post_notification</permission>
     <permission>access_shared</permission>
     <permission>run_when_backgrounded</permission>

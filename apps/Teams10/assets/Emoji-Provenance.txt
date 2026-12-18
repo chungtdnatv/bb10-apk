@@ -1,4 +1,4 @@
-The eight PNGs in images/emoji-mini are copied unchanged from the vendored
+The fifteen PNGs in images/emoji-mini are copied unchanged from the vendored
 BBerryLife/Zalo10 emoji assets, based on upstream revision
 47c2da2af4bd6e8cdeb01a4ca0324402768514d3.
 Source: https://github.com/BBerryLife/Zalo10

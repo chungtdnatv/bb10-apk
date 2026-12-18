@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "app": "Facebook10Preview",
+  "appId": "com.chungtd.Facebook10Preview",
+  "packageId": "testRel_ok10Previewe2def241",
+  "version": "1.0.0.1",
+  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/facebook10preview/Facebook10Preview-1.0.0.1-ota-unsigned.bar",
+  "sha256": "26ae2f233d243fd7882e9177f383bc2aaf18592b1dfd8db05eba28f3736a1868",
+  "bytes": 165229,
+  "minimumOs": "10.3.1",
+  "notes": "Thêm kiểm tra OTA, tải BAR và xác minh SHA-256. Facebook mở qua trình duyệt hệ thống.\n",
+  "latestVersion": "1.0.0.1",
+  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/facebook10preview/Facebook10Preview-1.0.0.1-ota-unsigned.bar",
+  "changelog": [
+    {
+      "version": "1.0.0.1",
+      "items": [
+        "Thêm kiểm tra OTA, tải BAR và xác minh SHA-256. Facebook mở qua trình duyệt hệ thống."
+      ]
+    }
+  ]
+}

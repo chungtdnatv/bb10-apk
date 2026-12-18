@@ -67,6 +67,7 @@ NavigationPane {
         actions: [
             ActionItem { title: "Thêm camera";enabled: cameraApp.storageReady;ActionBar.placement: ActionBarPlacement.OnBar;onTriggered: editor.edit("") },
             ActionItem { title: "Hướng dẫn kết nối";ActionBar.placement: ActionBarPlacement.OnBar;onTriggered: help.open() },
+            ActionItem { title: "Giới thiệu Tapo10";onTriggered: credits.open() },
             ActionItem { title: "Cập nhật phần mềm";onTriggered: { cameraApp.stop();updates.open(); } }
         ]
     }
@@ -74,6 +75,58 @@ NavigationPane {
         ComponentDefinition { id: liveDefinition;source: "LivePage.qml" },
         CameraEditor { id: editor },
         HelpSheet { id: help },
+        Sheet {
+            id: credits
+            Page {
+                titleBar: TitleBar {
+                    title: "Giới thiệu Tapo10"
+                    dismissAction: ActionItem { title: "Đóng";onTriggered: credits.close() }
+                }
+                ScrollView {
+                    Container {
+                        leftPadding: ui.du(2)
+                        rightPadding: ui.du(2)
+                        topPadding: ui.du(2)
+                        Label { text: "Tapo10  ·  " + ota.currentVersion;textStyle.fontWeight: FontWeight.Bold }
+                        Container {
+                            horizontalAlignment: HorizontalAlignment.Fill
+                            background: Color.create("#152438")
+                            leftPadding: ui.du(2)
+                            rightPadding: ui.du(2)
+                            topPadding: ui.du(1.6)
+                            bottomPadding: ui.du(1.6)
+                            Container {
+                                layout: StackLayout { orientation: LayoutOrientation.LeftToRight }
+                                Container {
+                                    preferredWidth: ui.du(6)
+                                    preferredHeight: ui.du(6)
+                                    background: Color.create("#6de0c0")
+                                    layout: DockLayout {}
+                                    Label {
+                                        text: "C"
+                                        horizontalAlignment: HorizontalAlignment.Center
+                                        verticalAlignment: VerticalAlignment.Center
+                                        textStyle { color: Color.create("#08111f");fontWeight: FontWeight.Bold;fontSize: FontSize.Large }
+                                    }
+                                }
+                                Container {
+                                    layoutProperties: StackLayoutProperties { spaceQuota: 1 }
+                                    leftPadding: ui.du(1)
+                                    Label { text: "Cloud (ChungTD)";textStyle { color: Color.White;fontWeight: FontWeight.Bold } }
+                                    Label { text: "Phát triển ứng dụng Tapo10";multiline: true;textStyle { color: Color.create("#c7d7e8");fontSize: FontSize.Small } }
+                                }
+                            }
+                            Label { text: "chungtd.natv@gmail.com";textFormat: TextFormat.Plain;multiline: true;textStyle { color: Color.create("#6de0c0");fontSize: FontSize.Small } }
+                            Label { text: "BBM PIN  ·  2C21 B67C";textStyle { color: Color.White;fontWeight: FontWeight.Bold } }
+                            Button {
+                                text: "Sao chép PIN"
+                                onClicked: { text=cameraApp.copyPin()?"Đã sao chép PIN":"Thử lại" }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         UpdateSheet { id: updates },
         Connections { target: cameraApp;onCamerasChanged: root.rebuild() },
         Connections {

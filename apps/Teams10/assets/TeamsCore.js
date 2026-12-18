@@ -3,6 +3,29 @@
 // Device/protocol adaptation: purple-teams (Eion Robb) and squads-app (kernoeb).
 // Toolkit formatting helpers retain their original MIT notice in Toolkit-MIT.txt.
 
+// Keep snapshots of flat presentation rows. Cascades can append a whole
+// QVariantList at once, and replace individual rows without losing scroll.
+function syncRows(model,previous,rows) {
+    var n=previous.length,m=rows.length,i=0;
+    if(!m){if(n)model.clear();return rows;}
+    if(!n){model.append(rows);return rows;}
+    if(m>n&&rows[0].id!==previous[0].id&&rows[m-n].id===previous[0].id){
+        model.insert(0,rows.slice(0,m-n));
+        previous=rows.slice(0,m-n).concat(previous);n=m;
+    }
+    for(i=0;i<Math.min(n,m);i++){
+        var a=previous[i],b=rows[i],changed=false;
+        for(var key in b){
+            if(key==="faces"||key==="faceIds")continue;
+            if(a[key]!==b[key]){changed=true;break;}
+        }
+        if(!changed)for(var old in a)if(!(old in b)){changed=true;break;}
+        if(changed)model.replace(i,b);
+    }
+    if(m>n)model.append(rows.slice(n));
+    while(n>m)model.removeAt(--n);
+    return rows;
+}
 function trim(value) { return String(value || "").replace(/^\s+|\s+$/g, ""); }
 function form(values) {
     var out=[];
@@ -10,12 +33,49 @@ function form(values) {
     return out.join("&");
 }
 function parse(text) { try { return JSON.parse(text); } catch (e) { return null; } }
+function markdownTable(text) {
+    if(text.indexOf("|")<0||text.indexOf("---")<0)return text;
+    function fields(line){
+        return trim(line).replace(/^\||\|$/g,"").split("|");
+    }
+    var lines=text.split(/\r?\n/);
+    for(var i=1;i<lines.length;i++){
+        if(lines[i].indexOf("---")<0)continue;
+        var bars=fields(lines[i]),count=bars.length;
+        if(count<2||fields(lines[i-1]).length!==count)continue;
+        var valid=true;
+        for(var k=0;k<count;k++)if(!/^:?-{3,}:?$/.test(trim(bars[k])))valid=false;
+        if(!valid)continue;
+        lines.splice(i,1);
+        for(var j=i-1;j<lines.length;j++){
+            var row=fields(lines[j]);
+            if(row.length!==count)break;
+            for(k=0;k<count;k++)row[k]=trim(row[k])||"—";
+            lines[j]=row.join("\t");
+        }
+        i=j;
+    }
+    return lines.join("\n");
+}
 function plainHtml(html) {
     var text=String(html || "").replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "");
+    if(/<tr\b/i.test(text)){
+        text=text.replace(/<\/?(?:tbody|thead|tfoot)\b[^>]*>/gi,"").replace(/<tr\b[^>]*>([\s\S]*?)<\/tr\s*>/gi,function(all,row){
+            var cells=[],match,re=/<t[dh]\b([^>]*)>([\s\S]*?)<\/t[dh]\s*>/gi;
+            while((match=re.exec(row))){
+                var cell=match[2].replace(/<br\s*\/?\s*>|<\/(?:div|p|li)>/gi," ").replace(/<[^>]*>/g,"");
+                cells.push(trim(cell.replace(/\s+/g," "))||"—");
+                var span=Math.min(16,Number(tagAttributes(" "+match[1]).colspan)||1);
+                for(var n=1;n<span;n++)cells.push("—");
+            }
+            return cells.length?"\n"+cells.join("\t")+"\n":all;
+        }).replace(/\n\s*\n/g,"\n");
+    }
     text=text.replace(/<emoji\b([^>]*)>([\s\S]*?)<\/emoji>/gi,function(all,attributes,content){var alt=/\balt=(?:"([^"]*)"|'([^']*)')/i.exec(attributes);return content||(alt&&(alt[1]||alt[2]))||"";});
     text=text.replace(/<img\b[^>]*\balt=(?:"([^"]*)"|'([^']*)')[^>]*>/gi,function(all,a,b){return a||b||"";});
     text=text.replace(/<br\s*\/?\s*>/gi,"\n").replace(/<\/(p|div|li)>/gi,"\n").replace(/<[^>]*>/g, "");
-    return decodeEntities(text);
+    if(text.indexOf("\t")>=0)text=text.replace(/\n[ \r]*\n/g,"\n");
+    return markdownTable(decodeEntities(text));
 }
 function decodeEntities(text) {
     return String(text||"").replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]+);/gi,function(all,entity) {
@@ -37,12 +97,125 @@ function displayTime(text) {
     var d=new Date(value);function two(n){return n<10?"0"+n:String(n);}
     return two(d.getDate())+"/"+two(d.getMonth()+1)+"/"+d.getFullYear()+" "+two(d.getHours())+":"+two(d.getMinutes());
 }
+function mentionRows(data){
+    var result=[];
+    for(var i=0;i<data.length;i++){
+        var r=data[i];
+        result.push({title:(r.seen?"":"● ")+r.sender+" · "+r.title,detail:r.text,
+            stamp:displayTime(r.time),key:r.key,id:r.id,chat:r.chat,caption:r.title,url:r.url,channel:r.channel});
+    }
+    return result;
+}
+function calendarShift(anchor,mode,step) {
+    var d=new Date(anchor);
+    d.setHours(0,0,0,0);
+    if(mode===2){d.setDate(1);d.setMonth(d.getMonth()+step);}
+    else d.setDate(d.getDate()+step*(mode===1?7:1));
+    return d.getTime();
+}
+function calendarRange(anchor,mode) {
+    var d=new Date(calendarShift(anchor,mode,0)),month=d.getMonth(),year=d.getFullYear();
+    if(mode)d.setDate(d.getDate()-(d.getDay()+6)%7);
+    var start=d.getTime(),first=d.getDate()+"/"+(d.getMonth()+1);
+    d.setDate(d.getDate()+(mode===2?42:mode===1?7:1));
+    var end=d.getTime();
+    d.setDate(d.getDate()-1);
+    return {start:start,end:end,month:month,label:mode===2?"Tháng "+(month+1)+"/"+year:
+        (mode===1?first+" – ":"")+d.getDate()+"/"+(d.getMonth()+1)+"/"+d.getFullYear()};
+}
+function graphTime(value){
+    var s=(value||{}).dateTime||"";
+    return s?timestamp(/(Z|[+-]\d\d:\d\d)$/.test(s)?s:s+"Z"):0;
+}
+function calendarRows(events,anchor,mode,now) {
+    var range=calendarRange(anchor,mode),today=calendarShift(now,0,0),rows=[],days=[];
+    function two(n){return n<10?"0"+n:String(n);}
+    function clock(t){var d=new Date(t);return two(d.getHours())+":"+two(d.getMinutes());}
+    for(var i=0;i<(mode===2?42:mode===1?7:1);i++){
+        var day=calendarShift(range.start,0,i),end=calendarShift(day,0,1),date=new Date(day);
+        var items=[],slots=[];
+        for(var j=0;j<events.length;j++){
+            var e=events[j];
+            if(!e.start||e.start>=end||e.end<=day)continue;
+            items.push(e);
+            var first=e.allDay?24:new Date(Math.max(day,e.start)).getHours();
+            var last=e.allDay?24:new Date(Math.min(end,e.end)-1).getHours();
+            for(var k=first;k<=last;k++){
+                if(!slots[k])slots[k]=[];
+                slots[k].push(e);
+            }
+        }
+        days.push({day:day,num:date.getDate(),today:day===today,dim:date.getMonth()!==range.month,items:items,slots:slots});
+    }
+    if(mode===0){
+        for(var h=-1;h<24;h++){
+            var group=days[0].slots[h<0?24:h]||[],count=0;
+            for(var a=0;a<group.length;a++){
+                var event=group[a];
+                if(h>=0&&new Date(Math.max(event.start,range.start)).getHours()!==h)continue;
+                rows.push({title:event.title,stamp:h<0?"Cả ngày":clock(event.start)+" – "+clock(event.end),detail:event.place,url:event.url,occupied:true,hour:h});
+                count++;
+            }
+            if(!count&&h>=0)rows.push({title:"",stamp:two(h)+":00",occupied:group.length>0,hour:h});
+        }
+    }else{
+        for(var r=0;r<(mode===2?6:25);r++){
+            var row={axis:mode===2?"":r===0?"Cả ngày":two(r-1)};
+            for(var c=0;c<7;c++){
+                var info=days[mode===2?r*7+c:c],list=mode===2?info.items:info.slots[r===0?24:r-1]||[];
+                row["c"+c]={day:info.day,today:info.today,dim:mode===2&&info.dim,
+                    label:mode===2?String(info.num):"",count:list.length};
+            }
+            rows.push(row);
+        }
+    }
+    return rows;
+}
+function chatResults(rows,pins,mode,query) {
+    var top=[],rest=[],needle=trim(query).toLowerCase();
+    for(var i=0;i<rows.length;i++){
+        var item=rows[i],pin=!!pins["$"+item.id];
+        if((mode===1&&!item.unread)||(mode===2&&item.type!=="group")||(mode===3&&!pin))continue;
+        if(needle && (item.title+" "+item.preview).toLowerCase().indexOf(needle)<0)continue;
+        var copy={};
+        for(var k in item)if(item.hasOwnProperty(k))copy[k]=item[k];
+        copy.pinned=pin;
+        (pin?top:rest).push(copy);
+    }
+    return top.concat(rest);
+}
+function messageResults(rows,saved,onlySaved,query) {
+    var result=[],day="",needle=trim(query).toLowerCase();
+    if(onlySaved){
+        var available={},all=[];
+        for(var a=0;a<rows.length;a++)available["$"+rows[a].id]=rows[a];
+        for(var k in saved)if(saved.hasOwnProperty(k) && saved[k])
+            all.push(available[k]||saved[k]);
+        all.sort(function(a,b){return timestamp(a.time)-timestamp(b.time);});
+        rows=all;
+    }
+    for(var i=0;i<rows.length;i++){
+        var m=rows[i],star=!!saved["$"+m.id];
+        if(onlySaved && !star)continue;
+        if(needle && (m.sender+" "+m.text+" "+(m.quoteText||"")+" "+(m.quoteName||"")+" "+(m.fileName||"")).toLowerCase().indexOf(needle)<0)continue;
+        var date=displayTime(m.time).split(" ")[0];
+        result.push({id:m.id,sender:m.sender,text:m.text||"",mine:!!m.mine,time:m.time,
+            senderId:m.senderId||"",quoteId:m.quoteId||"",quoteName:m.quoteName||"",quoteAvatar:m.quoteAvatar||"",quoteText:m.quoteText||"",
+            filesJson:m.filesJson||(m.fileUrl?JSON.stringify([{url:m.fileUrl,name:"Mở tệp"}]):"[]"),fileName:m.fileName||"",fileUrl:m.fileUrl||"",reactions:m.reactions||"",avatar:m.avatar||"",imagesJson:m.imagesJson||"[]",saved:star,day:day===date?"":date});
+        day=date;
+    }
+    return result;
+}
+function quoteText(m) {
+    return "> "+m.sender+" · "+displayTime(m.time)+"\n> "+String(m.text).replace(/\n/g,"\n> ")+"\n";
+}
 function mergeMessages(oldRows,newRows) {
     var map={}, rows=[],i;
     for(i=0;i<oldRows.length;++i) if(oldRows[i].id) map["$"+oldRows[i].id]=oldRows[i];
     for(i=0;i<newRows.length;++i) if(newRows[i].id) map["$"+newRows[i].id]=newRows[i];
-    for(var id in map) rows.push(map[id]);
-    rows.sort(function(a,b) { var d=timestamp(a.time)-timestamp(b.time); return d || (a.id<b.id?-1:a.id>b.id?1:0); });
+    var times={};
+    for(var id in map){rows.push(map[id]);times[id]=timestamp(map[id].time);}
+    rows.sort(function(a,b) { var d=times["$"+a.id]-times["$"+b.id]; return d || (a.id<b.id?-1:a.id>b.id?1:0); });
     return rows.slice(-500);
 }
 
@@ -63,19 +236,24 @@ function regionFromLocation(location) {
     var match=/^(?:https:\/\/teams\.microsoft\.com)?\/api\/csa\/(emea|amer|apac)\/api\/v2\/teams\/users\/me(?:\?[^\s#]*)?$/.exec(String(location||""));
     return match?match[1]:"";
 }
+function callLink(address, video) {
+    var user=String(address||"").replace(/^\s+|\s+$/g,"");
+    if(user.length>254 || !/^[a-z0-9._+#-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(user))return "";
+    return "https://teams.microsoft.com/l/call/0/0?users="+encodeURIComponent(user)+(video?"&withVideo=true":"");
+}
 function validChatId(id) { return typeof id==="string" && id.length<=2048 && /^(19:|8:|48:notes$)/.test(id) && !/[\u0000-\u0020\u007f]/.test(id); }
 function escapeHtml(text) {return String(text).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/\r?\n/g,"<br>");}
 function messageTime(m) {return m.composetime||m.composeTime||m.originalarrivaltime||m.originalArrivalTime||"";}
 function chatImageUrl(value) {
     var url=trim(decodeEntities(value));
     if(url.length>4096)return "";
-    var m=/^https:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)*)(\/v1\/objects\/[A-Za-z0-9_-]{1,512}\/views\/(?:imgo|imgt1|imgpsh_fullsize))(?:\?[^\s#<>"'\\]*)?$/.exec(url);
+    var m=/^https:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)*)(\/v1\/objects\/[A-Za-z0-9_-]{1,512}\/views\/(?:imgo|imgt[1-3]|imgpsh_(?:fullsize|mobile|preview)))(?:\?[^\s#<>"'\\]*)?$/.exec(url);
     if(!m)return "";
     if(m[1]!=="api.asm.skype.com"&&!/^[a-z0-9-]+-api\.asm\.skype\.com$/.test(m[1])&&!/^[a-z0-9-]+\.asyncgw\.teams\.microsoft\.com$/.test(m[1]))return "";
     return url;
 }
 function tagAttributes(tag) {
-    var out={},re=/\s([a-z][a-z0-9:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi,m;
+    var out={},re=/\s([a-z][a-z0-9_:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi,m;
     while((m=re.exec(tag)))out[m[1].toLowerCase()]=decodeEntities(m[2]!==undefined?m[2]:m[3]!==undefined?m[3]:m[4]);
     return out;
 }
@@ -87,34 +265,316 @@ function messageImages(m) {
     while(images.length<4&&(match=tags.exec(raw))) {
         var a=tagAttributes(match[0]);
         if(/emoji/i.test(a.itemtype||""))continue;
-        var url=chatImageUrl(a.src)||chatImageUrl(a["original-src"])||chatImageUrl(a["target-src"])||chatImageUrl(a.href);
+        var url=chatImageUrl(a.src)||chatImageUrl(a["data-src"])||chatImageUrl(a["url_thumbnail"])||chatImageUrl(a["original-src"])||chatImageUrl(a["target-src"])||chatImageUrl(a.href);
         if(!url&&/^<URIObject\b/i.test(match[0])&&/^Picture\./i.test(a.type||""))url=chatImageUrl(String(a.uri||"").replace(/\/$/,"")+"/views/imgpsh_fullsize");
         if(!url||seen["$"+url])continue;
         seen["$"+url]=true;images.push({url:url,alt:trim(a.alt)||"Ảnh trong tin nhắn",source:"",status:"pending",width:0,height:0});
     }
     return images;
 }
+// Skype chat wraps bot attachments in a Swift element. Graph returns the
+// same card as an object or a JSON string in attachments[].content.
+function swiftCard(encoded) {
+    if(!encoded||encoded.length>262144)return null;
+    var alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    var input=encoded.replace(/\s/g,"").replace(/-/g,"+").replace(/_/g,"/").replace(/=+$/,"");
+    var bits=0,value=0,bytes=[];
+    for(var i=0;i<input.length;i++){
+        var n=alphabet.indexOf(input.charAt(i));
+        if(n<0)return null;
+        value=(value<<6)|n;bits+=6;
+        if(bits>=8){bits-=8;bytes.push("%"+(256+((value>>bits)&255)).toString(16).slice(1));}
+    }
+    try{return parse(decodeURIComponent(bytes.join("")));}catch(e){return null;}
+}
+function cardContent(m,raw) {
+    var props=m.properties||{};
+    if(typeof props==="string")props=parse(props)||{};
+    var lines=[],seen=0,size=0,hasCard=false;
+    function clean(s){
+        if(typeof s!=="string"&&typeof s!=="number")return "";
+        return trim(plainHtml(String(s).slice(0,16384))).replace(/\*\*([^*]+)\*\*/g,"$1");
+    }
+    function add(s){
+        if(s&&size<32768){lines.push(s);size+=s.length;}
+    }
+    function walk(v,depth){
+        if(!v||depth>16||++seen>900||size>=32768)return;
+        if(typeof v==="string"){
+            if(v.length<=262144&&/^\s*[\[{]/.test(v))walk(parse(v),depth+1);
+            return;
+        }
+        if(Array.isArray(v)){
+            for(var i=0;i<v.length&&seen<900;i++)walk(v[i],depth+1);
+            return;
+        }
+        if(typeof v!=="object"||v.isVisible===false)return;
+        var type=String(v.type||v["@type"]||"");
+        if(/^Action\.|^Input\./i.test(type))return;
+        if(v.contentType&&!/card|connector|adaptive/i.test(v.contentType))return;
+        if(v.contentType||/Card$/i.test(type)||v.sections||v.body)hasCard=true;
+        if(v.attachments)walk(v.attachments,depth+1);
+        if(v.content)walk(v.content,depth+1);
+        if(v.card)walk(v.card,depth+1);
+        if(v.adaptiveCard)walk(v.adaptiveCard,depth+1);
+        add(clean(v.title||v.activityTitle));
+        add(clean(v.subtitle||v.activitySubtitle));
+        add(clean(v.text||v.activityText||v.altText));
+        if(Array.isArray(v.inlines)){
+            var runs=[];
+            for(var j=0;j<v.inlines.length&&j<128;j++){
+                var run=v.inlines[j]||{};runs.push(typeof run==="string"?run:run.text||"");
+            }
+            add(clean(runs.join("")));
+        }
+        if(Array.isArray(v.facts)){
+            for(var k=0;k<v.facts.length&&k<100;k++){
+                var f=v.facts[k]||{};
+                add(clean(f.title||f.name)+"\t"+clean(f.value));
+            }
+        }
+        if(type==="TableRow"&&Array.isArray(v.cells)){
+            var cells=[];
+            for(var c=0;c<v.cells.length&&c<32;c++){
+                var start=lines.length;walk(v.cells[c],depth+1);
+                cells.push(lines.splice(start).join(" ")||"—");
+            }
+            add(cells.join("\t"));return;
+        }
+        walk(v.body,depth+1);walk(v.sections,depth+1);walk(v.items,depth+1);
+        walk(v.columns,depth+1);walk(v.rows,depth+1);
+        if(!lines.length)add(clean(v.summary||v.fallbackText));
+    }
+    walk(m.attachments,0);
+    if(!m.attachments||!m.attachments.length)walk(props.attachments,0);
+    walk(props.cards||props.card||props.adaptiveCard,0);
+    if(!lines.length&&props.swift)walk(props.swift,0);
+    var swift=/<swift\b[^>]*>/gi,match,count=0;
+    while(count++<4&&(match=swift.exec(raw))){
+        hasCard=true;
+        walk(swiftCard(tagAttributes(match[0]).b64),0);
+    }
+    if(/^\s*[\[{]/.test(raw)&&/AdaptiveCard|MessageCard|vnd\.microsoft\.card/i.test(raw))walk(raw,0);
+    if(!hasCard&&!/Media_Card|AdaptiveCard|MessageCard|^Card$/i.test(m.messagetype||m.messageType||""))return "";
+    var summary=clean(m.summary||props.summary);
+    var prefix=/^\s*[\[{]/.test(raw)?"":trim(plainHtml(raw.replace(/<URIObject\b[^>]*>[\s\S]*?<\/URIObject>/gi,"")));
+    if(prefix&&lines.indexOf(prefix)<0)lines.unshift(prefix);
+    return lines.join("\n")||summary||"[Thẻ Workflows chưa có nội dung để hiển thị]";
+}
+function supportedMessage(m,kind){
+    return kind==="Text"||kind.indexOf("RichText")===0||/^(?:AdaptiveCard|MessageCard|Card)$/i.test(kind)||
+        (!/^Control\//.test(kind)&&!!((m.attachments&&m.attachments.length)||(m.properties&&(m.properties.cards||m.properties.card||m.properties.attachments))||/<swift\b/i.test(m.content||"")));
+}
+function channelText(m){
+    return messageText({content:(m.body||{}).content||"",attachments:m.attachments,summary:m.summary,
+        deletedDateTime:m.deletedDateTime,messagetype:"RichText/Html"});
+}
 function messageText(m) {
     var kind=m.messagetype||m.messageType||"",raw=String(m.content||"");
     if(m.deletedDateTime || kind==="Control/MessageDelete")return "[Tin nhắn đã xóa]";
+    if(m.attachments||m.properties||/Card/i.test(kind)||/<swift\b/i.test(raw)||/^\s*[\[{]/.test(raw)){
+        var card=cardContent(m,raw);
+        if(card)return card;
+    }
     if(kind==="Text")return plainHtml(raw.replace(/</g,"&lt;").replace(/>/g,"&gt;"));
     var images=messageImages(m);
     if(images.length) {
         if(kind.indexOf("RichText/Media_")===0)return "";
-        raw=raw.replace(/<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi,function(tag){var a=tagAttributes(tag);if(/emoji/i.test(a.itemtype||""))return tag;return chatImageUrl(a.src)||chatImageUrl(a["original-src"])||chatImageUrl(a["target-src"])?"":tag;});
+        raw=raw.replace(/<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi,function(tag){var a=tagAttributes(tag);if(/emoji/i.test(a.itemtype||""))return tag;return chatImageUrl(a.src)||chatImageUrl(a["data-src"])||chatImageUrl(a["url_thumbnail"])||chatImageUrl(a["original-src"])||chatImageUrl(a["target-src"])?"":tag;});
         return trim(plainHtml(raw));
     }
     if(kind==="RichText/Html" || kind==="RichText")return trim(plainHtml(raw)) || "[Nội dung không phải văn bản]";
     if(kind.indexOf("RichText/Media_")===0)return "[Tệp/ảnh chưa được hỗ trợ]";
     return trim(plainHtml(raw));
 }
-function normalizedMessage(m) {
+var GRAPH="https://graph.microsoft.com/v1.0/";
+function graphPart(value) {
+    var s=String(value||"");
+    return s.length<=1024 && s!=="." && s!==".." && /^[A-Za-z0-9_:!@.-]+$/.test(s)?encodeURIComponent(s):"";
+}
+function tagged(m,oid) {
+    if(!oid || m.deletedDateTime || m.messagetype==="Control/MessageDelete")return false;
+    var list=m.mentions||(m.properties||{}).mentions||[];
+    if(typeof list==="string")list=parse(list)||[];
+    if(!Array.isArray(list))return false;
+    for(var i=0;i<list.length;i++){
+        var a=list[i]||{},who=a.mentioned||{},user=who.user||{};
+        if(who.conversation||who.tag||who.application)continue;
+        var id=String(user.id||a.mri||a.userId||a.objectId||"").replace(/^8:orgid:/i,"").toLowerCase();
+        if(id===oid.toLowerCase())return true;
+    }
+    return false;
+}
+function attachmentList(m) {
+    if(m.deletedDateTime||m.messagetype==="Control/MessageDelete")return [];
+    var props=typeof m.properties==="string"?parse(m.properties):m.properties;
+    var rows=[],seen={};
+    function add(url,name) {
+        url=trim(decodeEntities(url)).replace(/ /g,"%20");
+        if(url.length>4096||!/^https:\/\/(?:[a-z0-9-]+(?:\.[a-z0-9-]+)*\.sharepoint\.com|1drv\.ms|onedrive\.live\.com)(?::443)?\/[^\s\\<>"\u0000-\u001f]*$/i.test(url)||seen["$"+url]||rows.length>=10)return;
+        seen["$"+url]=true;
+        var path=url.split(/[?#]/)[0].split("/").pop();
+        try{path=decodeURIComponent(path);}catch(e){}
+        rows.push({name:String(name||path||"Tệp Microsoft 365").slice(0,180),url:url});
+    }
+    function collect(list) {
+        if(typeof list==="string")list=parse(list);
+        if(!list)return;
+        if(!Array.isArray(list))list=[list];
+        for(var i=0;i<list.length&&i<20;i++){
+            var f=list[i];if(!f)continue;
+            var urls=[f.objectUrl,f.contentUrl,f.webUrl,f.shareUrl,f.url,f.fileUrl];
+            for(var j=0;j<urls.length;j++){
+                if(!urls[j])continue;
+                var before=rows.length;add(urls[j],f.fileName||f.name||f.title);
+                if(rows.length>before)break;
+            }
+        }
+    }
+    collect((props||{}).files);collect(m.attachments);collect(m.files);
+    var raw=String(m.content||"").replace(/<a\b[^>]*>/gi,function(tag){add(tagAttributes(tag).href||"","");return " ";});
+    var links=raw.replace(/<[^>]*>/g," ").match(/https:\/\/[^\s<>"']+/gi)||[];
+    for(var i=0;i<links.length&&i<30;i++)add(links[i],"");
+    return rows;
+}
+function fileCaption(json){
+    var files=parse(json||"[]")||[];
+    return files.length>1?files.length+" tệp · Xem":(files[0]||{}).name||"Mở tệp";
+}
+function downloadLink(url){
+    if(!/^https:\/\/(?:[a-z0-9.-]+\.sharepoint\.com|onedrive\.live\.com)\//i.test(url))return "";
+    var parts=url.split("#")[0].split("?"),args=(parts.slice(1).join("?")||"").split("&"),keep=[];
+    for(var i=0;i<args.length;i++)if(args[i]&&!/^(web|download)=/i.test(args[i]))keep.push(args[i]);
+    keep.push("download=1");
+    return parts[0]+"?"+keep.join("&");
+}
+function fileLink(m) {var files=attachmentList(m);return files.length?files[0].url:"";}
+function splitReply(m) {
+    var raw=String(m.content||""),kind=m.messagetype||m.messageType||"",props=m.properties||{};
+    if(m.deletedDateTime||kind==="Control/MessageDelete")return {body:raw};
+    var q={body:raw,id:String(m.replyToId||props.replyToId||""),name:"",text:"",peer:""};
+    var block=kind.indexOf("RichText")===0&&/<blockquote\b([^>]*)>([\s\S]*?)<\/blockquote\s*>/i.exec(raw);
+    if(block){
+        var a=tagAttributes(" "+block[1]),inner=block[2];
+        var author=/<(?:strong|b|span)\b([^>]*)>([\s\S]*?)<\/(?:strong|b|span)>/i.exec(inner);
+        var preview=/<(?:p|span|div)\b[^>]*itemprop\s*=\s*["']preview["'][^>]*>([\s\S]*?)<\/(?:p|span|div)>/i.exec(inner);
+        q.id=a.itemid||a["data-message-id"]||q.id;
+        if(author&&(/itemprop\s*=\s*["']mri/i.test(author[1])||/schema\.skype\.com\/Reply/i.test(a.itemtype||""))){
+            q.peer=tagAttributes(" "+author[1]).itemid||"";
+            q.name=trim(plainHtml(author[2]));inner=inner.replace(author[0],"");
+        }
+        inner=inner.replace(/<span\b[^>]*itemprop=["']time["'][^>]*>[\s\S]*?<\/span>/gi,"");
+        q.text=trim(plainHtml(preview?preview[1]:inner))||(/<img\b/i.test(inner)?"[Ảnh]":"");
+        q.body=trim(raw.replace(block[0],""));
+    }else{
+        if(!/^(?:<[^>]*>|\s)*(?:>|&gt;) /.test(raw))return q;
+        var old=/^> (.+?) · [^\n]+\n((?:> [^\n]*(?:\n|$))+)/.exec(messageText(m));
+        if(old){q.name=old[1];q.text=trim(old[2].replace(/^> /gm,""));q.plain=trim(messageText(m).slice(old[0].length));}
+    }
+    return q;
+}
+function replyMarkup(ref) {
+    if(!ref||!ref.id)return "";
+    function attr(s){return escapeHtml(String(s||"").replace(/[\r\n]/g,"").slice(0,256));}
+    var preview=ref.text||ref.fileName||(ref.imagesJson&&ref.imagesJson!=="[]"?"[Ảnh]":"[Tin nhắn]");
+    return '<blockquote itemscope="" itemtype="http://schema.skype.com/Reply" itemid="'+attr(ref.id)+'"><strong itemprop="mri" itemid="'+attr(ref.senderId)+'">'+escapeHtml(ref.sender||"")+'</strong><span itemprop="time" itemid="'+attr(ref.time)+'"></span><p itemprop="preview">'+escapeHtml(preview.slice(0,600))+'</p></blockquote>';
+}
+// The chat API groups participants under emotions, Graph sends a row per user.
+var reactionKinds=[
+    ["1f44d","Thích","👍","like","thumbsup","yes","+1","y"],
+    ["2764","Yêu thích","❤","heart","love","redheart"],
+    ["1f602","Cười","😂","laugh","haha","lol","rofl","laughing","😆","🤣"],
+    ["1f631","Ngạc nhiên","😮","surprised","surprise","wow","shock","😯","😱"],
+    ["1f622","Buồn","😢","sad","cry","crying","😭"],
+    ["1f621","Giận","😡","angry","mad","😠"],
+    ["1f44f","Vỗ tay","👏","clap","applause","clapping"],
+    ["1f64f","Cảm ơn","🙏","pray","thanks","foldedhands"],
+    ["1f389","Chúc mừng","🎉","party","celebrate","partypopper"],
+    ["1f525","Lửa","🔥","fire"],
+    ["1f44e","Không thích","👎","dislike","thumbsdown","no","-1"],
+    ["1f4aa","Mạnh mẽ","💪","muscle","flex"],
+    ["1f64c","Hoan hô","🙌","raisedhands"],
+    ["1f603","Vui","😃","smile","😀","😊"],
+    ["1f60d","Mê thích","😍","hearteyes"]
+];
+function reactionKind(value){
+    var raw=trim(value),key=raw.toLowerCase().replace(/\ufe0f|\ud83c[\udffb-\udfff]|[():_ ]/g,"");
+    for(var i=0;i<reactionKinds.length;i++){
+        var kind=reactionKinds[i];
+        if(kind[0]===key||kind.indexOf(key,2)>=2)return kind;
+    }
+    return ["",raw.slice(0,32)];
+}
+function reactionSummary(m){
+    if(m.deletedDateTime||m.messagetype==="Control/MessageDelete")return "";
+    function unpack(v){return typeof v==="string"?parse(v):v;}
+    var props=unpack(m.properties)||{},items=unpack(m.reactions);
+    if(!items||!items.length)items=unpack(props.emotions)||unpack(m.emotions)||unpack(props.reactions);
+    if(!items)return "";
+    var groups={},order=[],result=[];
+    function add(name,row){
+        var kind=reactionKind(name),key="$"+(kind[0]||kind[1]);
+        if(!kind[1])return;
+        if(!groups[key]){
+            groups[key]={kind:kind,ids:{},unique:0,anonymous:0,total:0};order.push(key);
+        }
+        var group=groups[key],users=unpack(row.users),count=Number(row.count!==undefined?row.count:row.userCount);
+        if(isFinite(count)&&count>=0)group.total=Math.max(group.total,Math.floor(count));
+        if(!Array.isArray(users)){
+            if(!row.user&&!row.userId&&!row.mri&&isFinite(count))return;
+            users=[row.user||row];
+        }
+        for(var i=0;i<users.length;i++){
+            var person=users[i];if(!person)continue;
+            var who=person.user||person;
+            var id=typeof who==="string"?who:who.mri||who.id||who.userId||who.oid;
+            if(!id){group.anonymous++;continue;}
+            var uid="$"+String(id).toLowerCase().replace(/^8:orgid:/,"");
+            if(!group.ids[uid]){group.ids[uid]=true;group.unique++;}
+        }
+    }
+    if(Array.isArray(items)){
+        for(var i=0;i<items.length;i++){
+            var row=items[i]||{};
+            add(row.reactionType||row.key||row.type||row.emoji,row);
+        }
+    }else{
+        for(var name in items)if(Object.prototype.hasOwnProperty.call(items,name)){
+            var entry=items[name];
+            if(entry!=null)add(name,Array.isArray(entry)?{users:entry}:typeof entry==="object"?entry:{count:entry});
+        }
+    }
+    for(var j=0;j<order.length;j++){
+        var g=groups[order[j]],n=Math.max(g.unique+g.anonymous,g.total);
+        if(n>0)result.push({icon:g.kind[0],label:g.kind[1],count:n});
+    }
+    return result.length?JSON.stringify(result):"";
+}
+function reactionBadges(text){
+    if(!text)return [];
+    var rows=parse(text);
+    if(Array.isArray(rows))return rows;
+    // Older offline previews store pairs such as "like 2  heart 1".
+    var out=[],re=/(\S+)\s+(\d+)/g,match;
+    while((match=re.exec(text))){
+        var kind=reactionKind(match[1]);
+        if(Number(match[2]))out.push({icon:kind[0],label:kind[1],count:Number(match[2])});
+    }
+    return out;
+}
+function senderIdentity(m) {
     var sender=String(m.from||"");
     if(sender.indexOf("/contacts/")!==-1)sender=sender.slice(sender.lastIndexOf("/contacts/")+10);
     if(/^8%3a/i.test(sender)){try{sender=decodeURIComponent(sender);}catch(e){}}
     if(/^8:orgid:/i.test(sender))sender="8:orgid:"+sender.slice(8).toLowerCase();
-    var images=messageImages(m);
-    return {id:String(m.id),text:messageText(m),images:images,imagesJson:JSON.stringify(images),sender:m.imdisplayname||m.imDisplayName||sender||"Hệ thống",senderId:sender,time:messageTime(m),clientMessageId:String(m.clientmessageid||m.clientMessageId||"")};
+    return sender;
+}
+function normalizedMessage(m) {
+    var sender=senderIdentity(m);
+    var reply=splitReply(m),body={content:reply.body,summary:m.summary,deletedDateTime:m.deletedDateTime,messagetype:m.messagetype||m.messageType,properties:m.properties,attachments:m.attachments,files:m.files};
+    var images=messageImages(body),files=attachmentList(body),text=reply.plain!==undefined?reply.plain:messageText(body);
+    if((reply.text||files.length)&&(text==="[Nội dung không phải văn bản]"||text==="[Tệp/ảnh chưa được hỗ trợ]"))text="";
+    return {id:String(m.id),quoteId:reply.id||"",quoteName:reply.name||"",quotePeer:reply.peer||"",quoteText:reply.text||"",filesJson:JSON.stringify(files),fileName:files.length?files[0].name:"",fileUrl:files.length?files[0].url:"",reactions:reactionSummary(m),text:text,images:images,imagesJson:JSON.stringify(images),sender:m.imdisplayname||m.imDisplayName||sender||"Hệ thống",senderId:sender,time:messageTime(m),clientMessageId:String(m.clientmessageid||m.clientMessageId||"")};
 }
 function utcString(ms) {
     var d=new Date(ms);function p(n){return n<10?"0"+n:String(n);}
@@ -130,7 +590,15 @@ function create(io) {
     var device="",deadline=0,pollInterval=5000,region="emea",profile=null,chatEpoch=0,hasMessagePage=false,lastClientId=0,knownNames={},lastRawChats=[];
     var people={},peoplePending={},photos={},photoPending={},resolving=false;
     var mediaToken="",mediaExpires=0,mediaWaiters=[],mediaBusy=false,mediaFailure="",imageResults={},imageQueue=[],imageActive=0;
-    var state={persistenceError:false,phase:"signedOut",status:"Đăng nhập qua mã Microsoft; không cần App Registration riêng.",profile:null,code:"",chats:[],messages:[],chatId:"",chatTitle:"",chatsMore:"",messagesMore:"",loadingChats:false,loadingMessages:false,sending:false};
+    var state={chatRevision:0,messageRevision:0,tagsRevision:0,officeRevision:0,persistenceError:false,phase:"signedOut",status:"Đăng nhập qua mã Microsoft; không cần App Registration riêng.",profile:null,code:"",chats:[],messages:[],chatId:"",chatTitle:"",chatsMore:"",messagesMore:"",loadingChats:false,loadingMessages:false,sending:false};
+    function clearOffice(){
+        state.chatRevision++;state.messageRevision++;state.tagsRevision++;state.officeRevision++;
+        officeSerial++;attachmentJob=null;mentionMap={};mentionDirty=false;
+        state.tags=[];state.tagCount=0;state.scanning=false;state.scanStatus="";
+        warmed={};warming=false;warmPause=0;calendarStarted=false;state.calendarMore=false;
+        state.officeRows=[];state.officeBusy=false;state.officeStatus="";
+        state.fileBusy=false;state.fileReady=false;state.fileNote="";
+    }
     function notify(){io.changed(state);}
     function status(text){state.status=text;notify();}
     function request(method,url,body,headers,cb) {
@@ -146,18 +614,42 @@ function create(io) {
         return error?"Lỗi HTTPS/kết nối: "+error:"Microsoft HTTP "+code+": "+String(detail||"Phản hồi chưa được hỗ trợ");
     }
     function oauth(path,values,cb) {request("POST","https://login.microsoftonline.com/"+tenant+path,form(values),{"Content-Type":"application/x-www-form-urlencoded"},cb);}
+    var restoring=false,retryDelay=5000,feedPause=0,chatPause=0,autoPause=0,lastPage="",refreshAfterSend=false;
+    function cooldown(code,headers){
+        if(code===429){
+            var seconds=Number((headers||{})["retry-after"]);
+            return io.now()+1000*(isFinite(seconds)&&seconds>0?seconds:60);
+        }
+        return !code||code===408||code>=500?io.now()+10000:0;
+    }
     function persist() {
         if(!io.saveSession||!refresh||!profile)return;
         state.persistenceError=!io.saveSession(JSON.stringify({version:1,clientId:CLIENT_ID,tenant:tenant,refresh:refresh,profile:profile,region:region}));
     }
     api.restoreSession=function() {
-        if(!io.loadSession)return false;
+        if(!io.loadSession||restoring||state.phase==="ready")return false;
+        var retrying=state.retryMs>0;state.retryMs=0;
         var saved=parse(io.loadSession());
         if(saved&&saved.busy){state.phase="waitingSession";status("Đang đợi dịch vụ nền bàn giao phiên…");return true;}
-        if(!saved){if(state.phase==="waitingSession"){reset();status("Chưa có phiên đã lưu. Hãy đăng nhập Microsoft.");}return false;}
+        if(!saved){if(retrying||state.phase==="waitingSession"){reset();status("Chưa có phiên đã lưu. Hãy đăng nhập Microsoft.");}return false;}
         if(saved.invalid||saved.version!==1||saved.clientId!==CLIENT_ID||!saved.refresh||!/^[a-z0-9][a-z0-9.-]{0,252}$/i.test(saved.tenant||"")||/^(common|consumers)$/i.test(saved.tenant)){reset();status("Phiên lưu không đọc được. Hãy đăng nhập lại.");return false;}
-        reset();tenant=saved.tenant;refresh=saved.refresh;profile=saved.profile||null;state.phase="connecting";status("Đang khôi phục phiên Microsoft…");
-        tokenFor("spaces",true,function(access,error,code,headers){if(access)establish(access);else {if(code===400||code===401){if(io.clearSession)io.clearSession();}failLogin(code,null,error,headers||{});}});
+        reset();restoring=true;tenant=saved.tenant;refresh=saved.refresh;profile=saved.profile||null;state.phase="connecting";status("Đang khôi phục phiên Microsoft…");
+        var direct=profile&&isGuid(profile.id)&&isGuid(profile.tenantId)&&/^(emea|amer|apac)$/.test(saved.region||"");
+        if(direct)region=saved.region;
+        function restored(access,error,code,headers,reason){
+            if(access){
+                if(!direct){establish(access);return;}
+                var who=readProfile(access);
+                if(!who||who.id!==profile.id||who.tenantId!==profile.tenantId){
+                    direct=false;tokenFor("spaces",true,restored);return;
+                }
+                profile=who;
+                bootstrap(true);return;
+            }
+            if((code===400||code===401)&&reason==="invalid_grant"&&io.clearSession)io.clearSession();
+            failLogin(code,null,error,headers||{});
+        }
+        tokenFor(direct?"csa":"spaces",true,restored);
         return true;
     };
     function storeToken(scope,data) {
@@ -174,7 +666,7 @@ function create(io) {
             var ok=code===200&&storeToken(scope,data),callbacks=pendingTokens[scope]||[];
             delete pendingTokens[scope];
             var failure=ok?"":errorText(code,data,error,headers);
-            for(var i=0;i<callbacks.length;++i)callbacks[i](ok?tokens[scope].value:"",failure,code,headers);
+            for(var i=0;i<callbacks.length;++i)callbacks[i](ok?tokens[scope].value:"",failure,code,headers,data&&data.error);
             tokenBusy=false;pumpTokens();
         });
     }
@@ -182,14 +674,14 @@ function create(io) {
         if(!force&&tokens[scope]&&tokens[scope].expires>io.now()){cb(tokens[scope].value,"",200);return;}
         if(!refresh){cb("","Thiếu refresh token. Hãy đăng nhập lại.",401);return;}
         if(pendingTokens[scope]){pendingTokens[scope].push(cb);return;}
-        pendingTokens[scope]=[cb];tokenJobs.push(scope);pumpTokens();
+        pendingTokens[scope]=[cb];if(scope==="chat")tokenJobs.unshift(scope);else tokenJobs.push(scope);pumpTokens();
     }
     function authenticated(method,url,body,cb,retried,moved) {
-        var scope=serviceFor(url);
+        var scope=url.indexOf(GRAPH)===0?"profile":serviceFor(url);
         if(!scope){cb(0,null,"Đích API không hợp lệ",{});return;}
         tokenFor(scope,false,function(access,error,code,tokenHeaders){
-            if(!access){cb(code||401,null,error,tokenHeaders||{});return;}
-            request(method,url,body,{Authorization:"Bearer "+access,"Content-Type":"application/json",Accept:url===ROOT+"/api/authsvc/v1.0/authz"?"application/json; ver=1.0":"application/json"},function(c,data,e,h){
+            if(!access){cb(code===undefined?401:code,null,error,tokenHeaders||{});return;}
+            request(method,url,body,{Authorization:"Bearer "+access,"Content-Type":method==="PUT"?"application/octet-stream":"application/json",Accept:url===ROOT+"/api/authsvc/v1.0/authz"?"application/json; ver=1.0":"application/json"},function(c,data,e,h){
                 if(c===401&&!retried){tokenFor(scope,true,function(renewed,why,statusCode,renewHeaders){if(renewed)authenticated(method,url,body,cb,true,moved);else cb(statusCode||401,null,why,renewHeaders||{});});}
                 else if(c>=300&&c<400&&method==="GET"&&scope==="chat"&&!moved) {
                     var next=String(h.location||""),original=url.split("?")[0];
@@ -203,7 +695,8 @@ function create(io) {
         });
     }
     function reset() {
-        generation++;chatEpoch++;requests={};refresh="";tokens={};tokenJobs=[];pendingTokens={};tokenBusy=false;device="";profile=null;account="";region="emea";hasMessagePage=false;knownNames={};lastRawChats=[];people={};peoplePending={};photos={};photoPending={};resolving=false;
+        restoring=false;state.retryMs=0;feedPause=0;chatPause=0;autoPause=0;lastPage="";refreshAfterSend=false;
+        clearOffice();generation++;chatEpoch++;requests={};refresh="";tokens={};tokenJobs=[];pendingTokens={};tokenBusy=false;device="";profile=null;account="";region="emea";hasMessagePage=false;knownNames={};lastRawChats=[];people={};peoplePending={};photos={};photoPending={};resolving=false;
         mediaToken="";mediaExpires=0;mediaWaiters=[];mediaBusy=false;mediaFailure="";imageResults={};imageQueue=[];imageActive=0;
         io.cancelPoll();io.abortAll();
         state.phase="signedOut";state.profile=null;state.code="";state.chats=[];state.messages=[];state.chatId="";state.messagesMore="";state.chatsMore="";state.loadingChats=false;state.loadingMessages=false;state.sending=false;
@@ -231,7 +724,17 @@ function create(io) {
         return {id:String(claims.oid),tenantId:String(claims.tid),displayName:claims.name||claims.preferred_username||claims.upn||claims.unique_name||"Tài khoản Teams",mail:claims.preferred_username||claims.upn||claims.unique_name||""};
     }
     function failLogin(code,data,error,headers) {
-        var reason=errorText(code,data,error,headers);reset();status(reason);
+        var reason=errorText(code,data,error,headers);
+        var retry=restoring && (code===0||code===408||code===429||code>=500);
+        reset();
+        if(retry){
+            state.retryMs=Math.max(retryDelay,code===429?cooldown(code,headers)-io.now():0);
+            retryDelay=Math.min(60000,retryDelay*2);
+            if(io.releaseSession)io.releaseSession();
+            if(io.startBackground)io.startBackground();
+            reason+=" · Tự kết nối lại sau "+Math.ceil(state.retryMs/1000)+" giây.";
+        }
+        status(reason);
     }
     function connectServices(candidate) {
         profile=candidate;state.phase="connecting";status("Đang xác nhận dịch vụ chat Teams…");
@@ -245,8 +748,9 @@ function create(io) {
             failLogin(code,data,error,headers);
         });
     }
-    function bootstrap() {
+    function bootstrap(savedRegion) {
         authenticated("GET",ROOT+"/api/csa/"+region+"/api/v2/teams/users/me",null,function(c,data,e,h){
+            if(savedRegion&&((c>=300&&c<400)||c===404)){connectServices(profile);return;}
             if(c!==200||!data||!(data.chats instanceof Array)){failLogin(c,data,e,h);return;}
             finishLogin(data);
         });
@@ -254,9 +758,15 @@ function create(io) {
     function finishLogin(data) {
         if(!profile||!profile.id){failLogin(0,null,"Không xác định được tài khoản",{});return;}
         // Do not expose even cached messages until an authenticated chat-service response succeeds.
-        state.profile=profile;state.phase="ready";account="native2|"+CLIENT_ID+"|"+(profile.tenantId||tenant)+"|"+profile.id;
+        restoring=false;retryDelay=5000;state.retryMs=0;state.profile=profile;state.phase="ready";account="native2|"+CLIENT_ID+"|"+(profile.tenantId||tenant)+"|"+profile.id;
+        var previousTags=api.local("tags",[]);
+        for(var ti=0;ti<previousTags.length;ti++)mentionMap[previousTags[ti].key]=previousTags[ti];
+        mentionDirty=true;flushTags();
         var cached=parse(io.loadCache(account,"chats"));if(cached instanceof Array)state.chats=cached;
         var storedPeople=parse(io.loadCache(account,"people"));if(storedPeople&&typeof storedPeople==="object")people=storedPeople;
+        if(io.primeHistory&&data.chats.length)tokenFor("chat",false,function(access,error,code,h){
+            if(code===429)chatPause=cooldown(code,h);
+        });
         setChats(data.chats);persist();resolvePeople();if(io.startBackground&&!state.persistenceError)io.startBackground();
         status("Đã kết nối Teams: "+profile.displayName+(state.persistenceError?" — không lưu được phiên, hãy kiểm tra bộ nhớ.":""));
     }
@@ -307,7 +817,7 @@ function create(io) {
         for(var i=0;i<lastRawChats.length&&ids.length<100;i++){
             var members=lastRawChats[i].members||[];
             for(var j=0;j<members.length&&ids.length<100;j++){
-                var id=mri(members[j]);if(!/^8:[^\s<>"']{1,240}$/.test(id)||id==="8:orgid:"+profile.id||peoplePending["$"+id])continue;
+                var id=mri(members[j]);if(!/^8:[^\s<>"']{1,240}$/.test(id)||id.toLowerCase()===("8:orgid:"+profile.id).toLowerCase()||peoplePending["$"+id])continue;
                 peoplePending["$"+id]=true;ids.push(id);
             }
         }
@@ -318,24 +828,64 @@ function create(io) {
             var rows=data instanceof Array?data:data&&(data.value||data.resolvedUsers||data.users)||[];
             if(code===200&&rows instanceof Array)for(var n=0;n<rows.length;n++){
                 var p=rows[n],id=mri(p),name=p.displayName||p.fullName||trim((p.givenName||"")+" "+(p.surname||""));
-                if(id&&name)people["$"+id]={displayName:name};
+                if(id&&name)people["$"+id]={displayName:name,upn:p.userPrincipalName||(people["$"+id]||{}).upn||""};
             }
             if(--remaining===0){resolving=false;io.saveCache(account,"people",JSON.stringify(people));setChats(lastRawChats);decorateMessages();notify();resolvePeople();}
         });
+    }
+    function photoUrl(id) {
+        return ROOT+"/api/mt/"+region+"/beta/users/"+encodeURIComponent(profile.id)+"/profilepicturev2/"+encodeURIComponent(id)+"?size=HR128x128";
     }
     function loadPhoto(id,name) {
         if(io.photosEnabled&&!io.photosEnabled())return;
         if(!io.enrichProfiles||!/^8:[^\s<>"']{1,240}$/.test(id)||photoPending["$"+id])return;
         photoPending["$"+id]=true;
-        var url=ROOT+"/api/mt/"+region+"/beta/users/"+encodeURIComponent(profile.id)+"/profilepicturev2/"+encodeURIComponent(id)+"?size=HR128x128";
+        var url=photoUrl(id);
         var cached=io.cachedAvatar?io.cachedAvatar(url):"";if(cached){photos["$"+id]=cached;return;}
         authenticated("GET",url,null,function(code,data){
-            if(code===200&&data&&/^file:\/\//.test(data.avatar||"")){photos["$"+id]=data.avatar;setChats(lastRawChats);decorateMessages();notify();}
+            if(code===200&&data&&/^file:\/\//.test(data.avatar||"")){photos["$"+id]=data.avatar;
+                io.saveCache(account,"portrait:"+id.toLowerCase(),data.avatar);
+                for(var i=0;i<state.chats.length;i++){
+                    var row=state.chats[i],ids=row.faceIds||[];
+                    if(ids.indexOf(id)<0)continue;
+                    row.faces=[];
+                    for(var j=0;j<ids.length;j++)if(photos["$"+ids[j]])row.faces.push(photos["$"+ids[j]]);
+                    row.avatar=row.faces[0];state.chatRevision++;
+                    if(row.unread&&io.observeChat)io.observeChat(account,{iconOnly:true,faces:row.faces,group:row.type==="group",id:row.id,title:row.title,preview:row.preview,timestamp:timestamp(row.time),stamp:row.stamp},false);
+                }
+                for(i=0;i<state.messages.length;i++){
+                    var msg=state.messages[i];
+                    if(msg.quotePeer===id){msg.quoteAvatar=data.avatar;state.messageRevision++;}
+                    if(msg.senderId===id){msg.avatar=data.avatar;state.messageRevision++;}
+                }
+                notify();}
         });
     }
-    function decorateMessages() {
+    function decorateMessages(onlyUrl) {
+        state.messageRevision++;
+        var originals={};
+        if(!onlyUrl)for(var n=0;n<state.messages.length;n++)originals["$"+state.messages[n].id]=state.messages[n];
         for(var i=0;i<state.messages.length;i++){
-            var m=state.messages[i],p=people["$"+m.senderId];if(p)m.sender=p.displayName;
+            var m=state.messages[i],p=people["$"+m.senderId];
+            if(onlyUrl){
+                var found=false;
+                for(var x=0;m.images&&x<m.images.length;x++)if(m.images[x].url===onlyUrl){found=true;break;}
+                if(!found)continue;
+            }
+            if(!onlyUrl&&(m.quoteId||m.quoteText||m.quoteName)){
+                var original=m.quoteId&&originals["$"+m.quoteId];
+                if(original){
+                    m.quotePeer=original.senderId;
+                    m.quoteName=original.sender;
+                    m.quoteText=original.text||original.fileName||(original.images&&original.images.length?"[Ảnh]":m.quoteText);
+                }
+                var author=people["$"+m.quotePeer];
+                m.quoteName=author&&author.displayName||m.quoteName||"Tin nhắn gốc";
+                m.quoteText=m.quoteText||"Chưa tải nội dung tin gốc";
+                m.quoteAvatar=imageFor(m.quotePeer||m.quoteName,m.quoteName);
+                if(m.quotePeer)loadPhoto(m.quotePeer,m.quoteName);
+            }
+            if(p)m.sender=p.displayName;
             m.avatar=imageFor(m.senderId,m.sender);m.mine=String(m.senderId).toLowerCase()===("8:orgid:"+profile.id).toLowerCase();
             var images=m.images instanceof Array?m.images:[];
             for(var j=0;j<images.length;j++) {
@@ -345,7 +895,7 @@ function create(io) {
                 image.status=image.source?"ready":result?result.status:"pending";
                 image.width=result&&result.width||image.width||0;image.height=result&&result.height||image.height||0;
             }
-            m.images=images;m.imagesJson=JSON.stringify(images);
+            m.images=images;m.imagesJson=images.length?JSON.stringify(images):"[]";
         }
     }
     function imageToken(cb) {
@@ -353,7 +903,7 @@ function create(io) {
         if(mediaFailure){cb("",mediaFailure);return;}
         mediaWaiters.push(cb);if(mediaBusy)return;mediaBusy=true;
         authenticated("POST",ROOT+"/api/authsvc/v1.0/authz","",function(code,data,error,headers){
-            var value=data&&(data.tokens||data.skypeToken),token=value&&(value.skypeToken||value.skypetoken),ttl=Number(value&&value.expiresIn||3600);
+            var value=data&&(data.tokens||data.skypeToken||data.skypetoken),token=typeof value==="string"?value:value&&(value.skypeToken||value.skypetoken),ttl=Number(value&&value.expiresIn||3600);
             if(code===200&&typeof token==="string"&&/^[A-Za-z0-9._~-]{1,16384}$/.test(token)){
                 mediaToken=token;mediaExpires=io.now()+Math.max(1,Math.min(isFinite(ttl)?ttl:3600,86400)-60)*1000;
             }else {mediaToken="";mediaFailure="Không xác thực được ảnh Teams";}
@@ -367,7 +917,7 @@ function create(io) {
     }
     function startImage(job) {
         var epoch=chatEpoch;imageActive++;imageResults["$"+job.url]={status:"loading"};
-        decorateMessages();notify();
+        decorateMessages(job.url);notify();
         imageToken(function(token,error){
             if(epoch!==chatEpoch)return;
             if(!token||!io.sendImage){finish(null);return;}
@@ -377,13 +927,19 @@ function create(io) {
                 if(code===401&&!job.retried){
                     mediaToken="";mediaExpires=0;job.retried=true;imageActive--;imageQueue.unshift(job);pumpImages();return;
                 }
+                if(!job.preview&&(code===404||code===413||code===415||(!code&&/image|large|size|writ/i.test(error||"")))){
+                    var smaller=job.url.replace(/\/views\/[^?]+/,"/views/imgt1");
+                    if(smaller!==job.url&&chatImageUrl(smaller)){
+                        job.preview=smaller;imageActive--;imageQueue.unshift(job);pumpImages();return;
+                    }
+                }
                 var data=parse(text);finish(code===200&&data&&/^file:\/\//.test(data.image||"")?data:null);
             };
-            io.sendImage(id,job.url,account,token);
+            io.sendImage(id,job.preview||job.url,account,token,job.url);
         });
         function finish(data) {
             imageResults["$"+job.url]=data?{status:"ready",source:data.image,width:data.width||0,height:data.height||0}:{status:"error"};
-            imageActive--;decorateMessages();notify();pumpImages();
+            imageActive--;decorateMessages(job.url);notify();pumpImages();
         }
     }
     function queueMessageImages(message,retry) {
@@ -398,7 +954,7 @@ function create(io) {
     }
     function loadRecentImages() {
         for(var i=state.messages.length-1;i>=Math.max(0,state.messages.length-20);i--)queueMessageImages(state.messages[i],false);
-        decorateMessages();notify();pumpImages();
+        pumpImages();
     }
     api.loadMessageImages=function(id) {
         if(state.phase!=="ready"||!state.chatId)return;
@@ -409,58 +965,158 @@ function create(io) {
     function setChats(raw) {
         if(io.trace)io.trace("chat-list-start");
         lastRawChats=raw;var rows=[];
+        var baseline=Number(io.loadCache(account,"feedThrough"))||0,through=baseline;
         for(var i=0;i<raw.length;++i) {
             var c=raw[i];if(c.isConversationDeleted||!validChatId(c.id))continue;
             var members=c.members||[],names=[],title=c.title||c.topic||"",last=c.lastMessage||{};
             var other="";
-            for(var j=0;j<members.length;++j)if(mri(members[j])!=="8:orgid:"+profile.id) {var name=personName(members[j]);if(name)names.push(name);if(!other)other=mri(members[j]);}
+            for(var j=0;j<members.length;++j)if(mri(members[j]).toLowerCase()!==("8:orgid:"+profile.id).toLowerCase()) {var name=personName(members[j]);if(name)names.push(name);if(!other)other=mri(members[j]);}
             if(!title||title==="Direct Chat"||title==="Group Chat"||title.indexOf("Group (")===0)title=names.join(", ")||(!c.isLastMessageFromMe&&(last.imDisplayName||last.imdisplayname))||(c.isOneOnOne?"Chat riêng":"Chat nhóm");
             var row={id:c.id,title:title,preview:messageText(last)||(messageImages(last).length?"[Ảnh]":""),time:messageTime(last),type:c.isOneOnOne?"oneOnOne":"group",avatar:imageFor(other||c.id,title),person:other};
+            if(c.isOneOnOne && other)row.callUser=(people["$"+other]||{}).upn||"";
+            var ids=[],faces=[],sender=senderIdentity(last);
+            if(c.isOneOnOne && other)ids.push(other);
+            else {
+                if(sender && sender.toLowerCase()!==("8:orgid:"+profile.id).toLowerCase())ids.push(sender);
+                for(var a=0;a<members.length && ids.length<4;a++){
+                    var memberId=mri(members[a]);
+                    if(memberId && memberId.toLowerCase()!==("8:orgid:"+profile.id).toLowerCase() && ids.indexOf(memberId)<0)ids.push(memberId);
+                }
+            }
+            for(var b=0;b<ids.length;b++){
+                var peer=ids[b],ref="$"+peer;
+                if(!Object.prototype.hasOwnProperty.call(photos,ref) && io.cachedAvatar && (!io.photosEnabled || io.photosEnabled()))
+                    photos[ref]=io.cachedAvatar(photoUrl(peer))||"";
+                if(photos[ref])faces.push(photos[ref]);
+            }
+            row.faceIds=ids;
+            if(faces.length)row.avatar=faces[0];
+            row.own=!!c.isLastMessageFromMe||String(last.from||"").toLowerCase().indexOf("8:orgid:"+profile.id.toLowerCase())!==-1;
+            rememberTag(c.id,title,last,false);
+            row.faces=faces;row.stamp=String(last.id||row.time||"");
             rows.push(row);if(state.chatId===c.id)state.chatTitle=title;
-            if(io.observeChat)io.observeChat(account,{id:c.id,title:title,preview:row.preview,timestamp:timestamp(row.time),stamp:String(last.id||row.time||""),own:!!c.isLastMessageFromMe||String(last.from||"").toLowerCase().indexOf("8:orgid:"+profile.id.toLowerCase())!==-1},state.chatId===c.id&&(!io.isForeground||io.isForeground()));
+            through=Math.max(through,timestamp(row.time));
+            if(io.observeChat)row.unread=!!io.observeChat(account,{baseline:baseline,faces:faces,group:!c.isOneOnOne,id:c.id,title:title,preview:row.preview,timestamp:timestamp(row.time),stamp:String(last.id||row.time||""),own:!!c.isLastMessageFromMe||String(last.from||"").toLowerCase().indexOf("8:orgid:"+profile.id.toLowerCase())!==-1},state.chatId===c.id&&(!io.isForeground||io.isForeground()));
         }
+        if(through>baseline)io.saveCache(account,"feedThrough",String(through));
         rows.sort(function(a,b){return timestamp(b.time)-timestamp(a.time);});
-        for(var n=0;n<Math.min(rows.length,24);n++)if(rows[n].person){loadPhoto(rows[n].person,rows[n].title);rows[n].avatar=imageFor(rows[n].person,rows[n].title);}
-        state.chats=rows;state.chatsMore="";
+        // Bound profile requests, prioritising the most recent senders.
+        var requested={},budget=24;
+        for(var n=0;n<Math.min(rows.length,24) && budget;n++){
+            var peers=rows[n].faceIds;
+            for(var z=0;z<peers.length && budget;z++){
+                if(requested["$"+peers[z]])continue;
+                requested["$"+peers[z]]=true;
+                budget--;loadPhoto(peers[z],rows[n].title);
+            }
+        }
+        flushTags();state.chats=rows;state.chatRevision++;state.chatsMore="";
         io.saveCache(account,"chats",JSON.stringify(rows));
         if(io.trace)io.trace("chat-list-ready");
     }
     api.refreshChats=function() {
-        if(state.phase!=="ready"||state.loadingChats)return;
+        if(state.phase!=="ready"||state.loadingChats||io.now()<feedPause)return;
         state.loadingChats=true;notify();
         authenticated("GET",ROOT+"/api/csa/"+region+"/api/v2/teams/users/me",null,function(code,data,error,headers){
-            state.loadingChats=false;
+            state.loadingChats=false;feedPause=cooldown(code,headers);
             if(code!==200||!data||!(data.chats instanceof Array)){status(errorText(code,data,error,headers));return;}
-            setChats(data.chats);resolvePeople();status("Đã tải "+state.chats.length+" hội thoại.");
+            setChats(data.chats);previewLatest();resolvePeople();status("Đã tải "+state.chats.length+" hội thoại.");
         });
     };
-    function messagesUrl(id,end) {return ROOT+"/api/chatsvc/"+region+"/v1/users/ME/conversations/"+encodeURIComponent(id)+"/messages?pageSize=50&view=msnp24Equivalent"+(end?"&endTime="+end:"");}
+    var warmed={},warming=false,warmPause=0,calendarStarted=false;
+    // One idle request at a time. Never mark a prefetched conversation read.
+    api.warmNext=function(){
+        if(state.phase!=="ready"||state.chatId||state.scanning||state.officeBusy||warming||
+           io.now()<Math.max(chatPause,warmPause,feedPause)||state.loadingChats)return;
+        if(!calendarStarted){
+            calendarStarted=true;
+            api.browse("calendar","","","",false,calendarRange(io.now(),0));
+            return;
+        }
+        var c=null;
+        for(var i=0;i<Math.min(state.chats.length,10);i++){
+            var row=state.chats[i];
+            if(warmed["$"+row.id]!==row.stamp){c=row;break;}
+        }
+        if(!c)return;
+        warming=true;
+        var epoch=chatEpoch;
+        authenticated("GET",messagesUrl(c.id,0),null,function(code,data,e,h){
+            warming=false;
+            warmPause=cooldown(code,h);
+            if(code===429)chatPause=warmPause;
+            if(code>=400&&code<500&&code!==429){warmed["$"+c.id]=c.stamp;if(code===401)warmPause=io.now()+60000;}
+            if(code!==200||!data||!(data.messages instanceof Array))return;
+            if(state.chatId===c.id||epoch!==chatEpoch)return;
+            cachePreview(c,data.messages);
+            flushTags();notify();
+        });
+    };
+    function cachePreview(c,list){
+        var rows=[];
+        for(var i=0;i<list.length;i++){
+            var m=list[i],kind=m.messagetype||m.messageType||"";
+            rememberTag(c.id,c.title,m,false);
+            if(m.id&&String(m.id)!=="-1"&&supportedMessage(m,kind))
+                rows.push(normalizedMessage(m));
+        }
+        warmed["$"+c.id]=c.stamp;
+        if(rows.length)io.saveCache(account,"preview:"+c.id,JSON.stringify(mergeMessages([],rows).slice(-10)));
+    }
+    function messagesUrl(id,end) {return ROOT+"/api/chatsvc/"+region+"/v1/users/ME/conversations/"+encodeURIComponent(id)+"/messages?pageSize=10&view=msnp24Equivalent"+(end?"&endTime="+end:"");}
+    // Surface a newer CSA message while the full history request is in flight.
+    // Same-id edits, deletions and read receipts remain authoritative on the chat endpoint.
+    function previewLatest(){
+        if(!state.chatId)return;
+        for(var i=0;i<lastRawChats.length;i++){
+            var c=lastRawChats[i];
+            if(c.id!==state.chatId||c.isConversationDeleted)continue;
+            var m=c.lastMessage||{},kind=m.messagetype||m.messageType||"";
+            var rows=state.messages,t=timestamp(messageTime(m));
+            if(!m.id||String(m.id)==="-1"||!t||!m.from||(!m.content&&!m.attachments&&!m.properties)||
+               !supportedMessage(m,kind)||
+               (rows.length&&timestamp(rows[rows.length-1].time)>=t))return;
+            for(var j=0;j<rows.length;j++)if(rows[j].id===String(m.id))return;
+            state.messages=rows.slice(-499).concat([normalizedMessage(m)]);
+            decorateMessages();return;
+        }
+    }
     api.openChat=function(item) {
         if(state.phase!=="ready"||!validChatId(item.id))return;
-        chatEpoch++;hasMessagePage=false;state.chatId=item.id;state.chatTitle=item.title;state.messages=[];state.messagesMore="";state.loadingMessages=false;
+        lastPage="";refreshAfterSend=false;chatEpoch++;hasMessagePage=false;state.chatId=item.id;state.chatTitle=item.title;state.messages=[];state.messagesMore="";state.loadingMessages=false;
         imageQueue=[];imageActive=0;imageResults={};
-        var cached=parse(io.loadCache(account,"messages:"+item.id));if(cached instanceof Array)state.messages=cached;
+        var cached=parse(io.loadCache(account,"preview:"+item.id))||parse(io.loadCache(account,"messages:"+item.id));
+        if(cached instanceof Array)state.messages=cached.slice(-10);
+        var before=state.messages;
+        previewLatest();
+        if(before===state.messages)decorateMessages();
+        if(io.now()<chatPause)notify();else api.refreshMessages(false);
         for(var n=Math.max(0,state.messages.length-20);n<state.messages.length;n++)loadPhoto(state.messages[n].senderId,state.messages[n].sender);
-        decorateMessages();
         if(io.enrichProfiles&&item.person)loadPhoto(item.person,item.title);
-        notify();api.refreshMessages(false);loadRecentImages();
+        loadRecentImages();
     };
-    api.closeChat=function(){chatEpoch++;imageQueue=[];imageActive=0;imageResults={};hasMessagePage=false;state.chatId="";state.messages=[];state.messagesMore="";state.loadingMessages=false;notify();};
+    api.closeChat=function(){if(attachmentJob)api.cancelFile();chatEpoch++;imageQueue=[];imageActive=0;imageResults={};hasMessagePage=false;state.chatId="";state.messages=[];state.messagesMore="";state.loadingMessages=false;notify();};
     api.refreshMessages=function(more) {
-        if(state.phase!=="ready"||!state.chatId||state.loadingMessages)return;
+        if(state.phase!=="ready"||!state.chatId||state.loadingMessages||io.now()<chatPause)return;
         var id=state.chatId,epoch=chatEpoch,url=more?state.messagesMore:messagesUrl(id,0),oldEnd=0;
         if(!url)return;
         if(more){var bound=/[?&]endTime=(\d+)/.exec(url);oldEnd=bound?Number(bound[1]):0;}
         state.loadingMessages=true;notify();
         authenticated("GET",url,null,function(code,data,error,headers){
             if(id!==state.chatId||epoch!==chatEpoch)return;
-            state.loadingMessages=false;
+            state.loadingMessages=false;autoPause=cooldown(code,headers);chatPause=code===429?autoPause:0;
+            if(refreshAfterSend){refreshAfterSend=false;if(!chatPause)api.refreshMessages(false);}
             if(code!==200||!data||!(data.messages instanceof Array)){status(errorText(code,data,error,headers));return;}
+            if(!more){
+                var signature=JSON.stringify(data.messages);
+                if(signature===lastPage&&(!io.isForeground||io.isForeground())){notify();return;}
+                lastPage=io.isForeground&&!io.isForeground()?"":signature;
+            }
             var rows=[],oldest=0;
             for(var i=0;i<data.messages.length;++i) {
-                var m=data.messages[i],time=timestamp(messageTime(m)),kind=m.messagetype||m.messageType||"";
+                var m=data.messages[i];rememberTag(id,state.chatTitle,m,false);var time=timestamp(messageTime(m)),kind=m.messagetype||m.messageType||"";
                 if(time>0&&(!oldest||time<oldest))oldest=time;
-                if(m.id&&String(m.id)!=="-1"&&(kind==="Text"||kind.indexOf("RichText")===0)) {
+                if(m.id&&String(m.id)!=="-1"&&supportedMessage(m,kind)) {
                     var normalized=normalizedMessage(m);rows.push(normalized);
                     var actor=/^8:orgid:(.+)$/.exec(normalized.senderId);
                     if(actor&&(m.imdisplayname||m.imDisplayName))knownNames["$"+actor[1]]=normalized.sender;
@@ -468,35 +1124,303 @@ function create(io) {
                     if(io.enrichProfiles)loadPhoto(normalized.senderId,normalized.sender);
                 }
             }
-            state.messages=mergeMessages(state.messages,rows);decorateMessages();
-            if(more||!hasMessagePage)state.messagesMore=data.messages.length>=50&&oldest>1&&(!oldEnd||oldest<oldEnd)?messagesUrl(id,oldest-1):"";
+            flushTags();state.messages=mergeMessages(state.messages,rows);decorateMessages();
+            if(more||!hasMessagePage)state.messagesMore=data.messages.length>=10&&oldest>1&&(!oldEnd||oldest<oldEnd)?messagesUrl(id,oldest-1):"";
             hasMessagePage=true;if(state.messages.length>=500)state.messagesMore="";
             if(!more&&io.markChatRead&&(!io.isForeground||io.isForeground())) {
                 var through=0;for(var r=0;r<rows.length;r++)through=Math.max(through,timestamp(rows[r].time));
-                if(through>0)io.markChatRead(account,id,through);
+                if(through>0){
+                    io.markChatRead(account,id,through);
+                    for(var k=0;k<state.chats.length;k++){
+                        var chat=state.chats[k];
+                        if(chat.id===id&&chat.unread&&timestamp(chat.time)<=through){
+                            chat.unread=false;state.chatRevision++;break;
+                        }
+                    }
+                }
             }
-            io.saveCache(account,"messages:"+id,JSON.stringify(state.messages));if(lastRawChats.length)setChats(lastRawChats);status("Đã tải "+state.messages.length+" tin.");
-            loadRecentImages();notify();
+            if(!more){
+                for(var ci=0;ci<state.chats.length;ci++)if(state.chats[ci].id===id)warmed["$"+id]=state.chats[ci].stamp;
+            }
+            io.saveCache(account,"preview:"+id,JSON.stringify(state.messages.slice(-10)));
+            io.saveCache(account,"messages:"+id,JSON.stringify(state.messages));status("Đã tải "+state.messages.length+" tin.");
+            loadRecentImages();
         });
     };
-    api.sendMessage=function(text) {
+    api.sendMessage=function(text,job,ref) {
+        if(attachmentJob && state.fileBusy && attachmentJob!==job)return;
         text=trim(text);if(state.phase!=="ready"||!state.chatId||state.sending||!text)return;
         if(text.length>6000){status("Tối đa 6.000 ký tự. Hãy chia tin thành đoạn ngắn hơn.");return;}
         var id=state.chatId,clientId=String(Math.max(io.now(),lastClientId+1));lastClientId=Number(clientId);
-        var now=utcString(io.now()),payload={id:"-1",type:"Message",conversationid:id,from:"8:orgid:"+profile.id,composetime:now,originalarrivaltime:now,content:escapeHtml(text),messagetype:"RichText/Html",contenttype:"Html",imdisplayname:profile.displayName,clientmessageid:clientId,properties:{importance:"",subject:null,title:"",cards:"[]",links:"[]",mentions:"[]",files:"[]",format_variant:"TEAMS"},amsreferences:[],post_type:"Standard",cross_post_channels:[]};
+        var now=utcString(io.now()),payload={id:"-1",type:"Message",conversationid:id,from:"8:orgid:"+profile.id,composetime:now,originalarrivaltime:now,content:replyMarkup(ref)+escapeHtml(text),messagetype:"RichText/Html",contenttype:"Html",imdisplayname:profile.displayName,clientmessageid:clientId,properties:{importance:"",subject:null,title:"",cards:"[]",links:"[]",mentions:"[]",files:"[]",format_variant:"TEAMS"},amsreferences:[],post_type:"Standard",cross_post_channels:[]};
         payload.conversation_link=messagesUrl(id,0).split("?")[0].replace(/\/messages$/,"");payload.call_id="";payload.state=0;payload.version="0";payload.properties.onbehalfof=null;payload.properties.policy_violation=null;
         var body=JSON.stringify(payload);if(utf8Length(body)>24000){status("Tin quá lớn sau mã hóa. Hãy chia nhỏ nội dung.");return;}
         state.sending=true;status("Đang gửi…");
         authenticated("POST",messagesUrl(id,0).split("?")[0],body,function(code,data,error,headers){
             state.sending=false;
-            if(code<200||code>=300||(data&&(data.error||data.errorCode))||(code===200&&(!data||typeof data!=="object"||data instanceof Array))){status(code===0?"Chưa xác định tin đã gửi chưa. Làm mới trước khi thử lại. "+errorText(code,data,error,headers):errorText(code,data,error,headers));io.sent(false,id,text);return;}
+            if(code<200||code>=300||(data&&(data.error||data.errorCode))||(code===200&&(!data||typeof data!=="object"||data instanceof Array))){status(code===0?"Chưa xác định tin đã gửi chưa. Làm mới trước khi thử lại. "+errorText(code,data,error,headers):errorText(code,data,error,headers));if(job){if(job===attachmentJob)attachmentEnd("Chưa xác nhận gửi. Kiểm tra chat và OneDrive.");}else io.sent(false,id,text);return;}
             var created=data&&(data.MessageResource||data.message||data);
-            if(created&&created.id&&String(created.id)!=="-1"&&state.chatId===id){state.messages=mergeMessages(state.messages,[normalizedMessage(created)]);io.saveCache(account,"messages:"+id,JSON.stringify(state.messages));}
-            io.sent(true,id,text);status("Máy chủ đã nhận yêu cầu gửi. Đang làm mới để xác nhận nội dung.");
-            if(state.chatId===id)api.refreshMessages(false);
+            if(created&&created.id&&String(created.id)!=="-1"&&state.chatId===id){state.messages=mergeMessages(state.messages,[normalizedMessage(created)]);state.messageRevision++;io.saveCache(account,"preview:"+id,JSON.stringify(state.messages.slice(-10)));io.saveCache(account,"messages:"+id,JSON.stringify(state.messages));}
+            if(job){
+                if(job===attachmentJob)attachmentEnd("Đã gửi liên kết OneDrive.");
+            }else{
+                if(trim(api.draft(id))===text)api.saveDraft(id,"");
+                io.sent(true,id,text);
+            }
+            status("Máy chủ đã nhận yêu cầu gửi. Đang làm mới để xác nhận nội dung.");
+            if(state.chatId===id){
+                if(state.loadingMessages)refreshAfterSend=true;else api.refreshMessages(false);
+            }
         });
     };
-    api.tick=function(){if(state.phase==="ready"&&!state.sending){api.refreshChats();if(state.chatId)api.refreshMessages(false);}};
+    api.pollMessages=function(){
+        if(!state.sending&&io.now()>=autoPause)api.refreshMessages(false);
+    };
+    api.tick=function(){if(state.phase==="ready"&&!state.sending){if(state.chatId)api.refreshMessages(false);api.refreshChats();}};
+// All personal state is scoped by the existing tenant + account cache key.
+    api.local=function(key, fallback) {
+        if(!account || state.phase!=="ready")return fallback;
+        var raw=io.loadCache(account,"local19:"+key);
+        if(!raw)return fallback;
+        try{return JSON.parse(raw);}catch(e){return fallback;}
+    };
+    api.store=function(key,value) {
+        if(!account || state.phase!=="ready")return false;
+        return io.saveCache(account,"local19:"+key,JSON.stringify(value));
+    };
+    api.draft=function(id){return api.local("draft:"+id,"");};
+    api.saveDraft=function(id,value){
+        return validChatId(id) && api.store("draft:"+id,String(value));
+    };
+    api.toggleSaved=function(id,message){
+        var key="saved:"+id,items=api.local(key,{}),ref="$"+message.id;
+        if(items[ref])delete items[ref];
+        else items[ref]={id:message.id,text:message.text,sender:message.sender,time:message.time,
+                         mine:!!message.mine,reactions:message.reactions||"",avatar:message.avatar,quoteName:message.quoteName,quoteText:message.quoteText,quoteAvatar:message.quoteAvatar,filesJson:message.filesJson,fileName:message.fileName,imagesJson:message.imagesJson||"[]"};
+        return api.store(key,items)===false?null:items;
+    };
+    api.toggle=function(key,id){
+        var data=api.local(key,{}),k="$"+id;
+        if(data[k])delete data[k];else data[k]=true;
+        return api.store(key,data)===false?api.local(key,{}):data;
+    };
+    var officeSerial=0, attachmentJob=null,mentionDirty=false,mentionMap={};
+    function graph(method,path,body,cb){
+        if(state.phase!=="ready")return;
+        authenticated(method,GRAPH+path,body?JSON.stringify(body):"",cb,method==="PUT");
+    }
+    function officeError(code,data,error,headers){
+        return errorText(code,data,error,headers||{}).slice(0,300);
+    }
+    function beginOffice(){
+        state.officeBusy=true;state.officeStatus="Đang tải Microsoft 365…";notify();return ++officeSerial;
+    }
+    function finishOffice(serial,text,rows){
+        if(serial!==officeSerial)return;
+        if(rows){state.officeRows=rows;state.officeRevision++;}
+        state.officeStatus=text;state.officeBusy=false;notify();
+    }
+    function rememberTag(chat,title,m,channel){
+        if(!profile||!m.id||m.id==="-1")return;
+        var key="$"+chat+"|"+m.id,old=mentionMap[key];
+        if(!tagged(m,profile.id)){
+            if(old&&(m.deletedDateTime||m.messagetype==="Control/MessageDelete"||m.mentions||(m.properties||{}).mentions)){
+                delete mentionMap[key];mentionDirty=true;
+            }
+            return;
+        }
+        var sender=channel?(((m.from||{}).user||{}).displayName||"Teams"):(m.imdisplayname||m.imDisplayName||"Teams");
+        var item={key:key,chat:chat,id:String(m.id),title:title,sender:sender,
+            time:messageTime(m)||m.createdDateTime||"",url:channel?(m.webUrl||""):"",
+            channel:!!channel,seen:old?old.seen:false,
+            text:(channel?channelText(m):messageText(m)).slice(0,600)};
+        if(!old||JSON.stringify(item)!==JSON.stringify(old)){mentionMap[key]=item;mentionDirty=true;}
+    }
+    function flushTags(){
+        if(!mentionDirty)return;
+        var rows=[];
+        for(var k in mentionMap)if(mentionMap.hasOwnProperty(k))rows.push(mentionMap[k]);
+        rows.sort(function(a,b){return timestamp(b.time)-timestamp(a.time);});
+        rows=rows.slice(0,200);mentionMap={};state.tagCount=0;
+        for(var i=0;i<rows.length;i++){mentionMap[rows[i].key]=rows[i];if(!rows[i].seen)state.tagCount++;}
+        state.tags=rows;state.tagsRevision++;mentionDirty=false;api.store("tags",rows);
+    }
+    api.readTag=function(key){
+        for(var k in mentionMap)if(mentionMap.hasOwnProperty(k)&&(!key||k===key))mentionMap[k].seen=true;
+        mentionDirty=true;flushTags();notify();
+    };
+    api.scanTags=function(){
+        if(state.scanning||state.phase!=="ready")return;
+        var chats=state.chats.slice(0,10),n=0,failed=0;
+        state.scanning=true;
+        function scan(){
+            if(n>=chats.length){
+                state.scanning=false;state.scanStatus="Đã kiểm tra "+(n-failed)+"/"+chats.length+" chat gần nhất.";flushTags();notify();return;
+            }
+            var c=chats[n++];
+            state.scanStatus="Đang tìm lượt nhắc "+n+"/"+chats.length;notify();
+            authenticated("GET",messagesUrl(c.id,0),null,function(code,data,e,h){
+                if(code===200&&data&&data.messages instanceof Array){
+                    for(var i=0;i<data.messages.length;i++)rememberTag(c.id,c.title,data.messages[i],false);
+                    flushTags();
+                }else {
+                    failed++;
+                    if(code===429||code===401||code===403||!code){
+                        state.scanning=false;state.scanStatus=officeError(code,data,e,h);notify();return;
+                    }
+                }
+                scan();
+            });
+        }
+        scan();
+    };
+    api.browse=function(kind,team,channel,title,expanded,range){
+        state.calendarMore=false;
+        if(kind==="calendar")calendarStarted=true;
+        var paths={calendar:"me/calendarView?startDateTime="+encodeURIComponent(utcString(range?range.start:io.now()-3600000))+"&endDateTime="+encodeURIComponent(utcString(range?range.end:io.now()+7*86400000))+"&$orderby=start/dateTime&$top="+(range?(range.end-range.start<90000000?100:1000):expanded?50:10)+"&$select=subject,start,end,onlineMeeting,isCancelled,isAllDay,location",
+            teams:"me/joinedTeams",presence:"me/presence"};
+        if(kind==="channels"&&isGuid(team))paths.channels="teams/"+team+"/channels";
+        if(kind==="posts"&&isGuid(team)&&graphPart(channel))paths.posts="teams/"+team+"/channels/"+graphPart(channel)+"/messages?$top=30";
+        if(!paths[kind])return;
+        var seq=beginOffice();
+        graph("GET",paths[kind],null,function(code,data,e,h){
+            if(seq!==officeSerial)return;
+            if(code!==200||!data)return finishOffice(seq,officeError(code,data,e,h),[]);
+            var rows=[],list=data.value||[];
+            if(kind==="presence"){
+                rows.push({title:profile.displayName,detail:data.availability+" · "+data.activity});
+                for(var j=0;j<state.chats.length&&rows.length<11;j++){
+                    var c=state.chats[j],oid=(c.person||"").replace(/^8:orgid:/i,"");
+                    if(c.type==="oneOnOne"&&isGuid(oid))rows.push({title:c.title,detail:"Chạm để xem trạng thái",oid:oid});
+                }
+            }
+            for(var i=0;i<list.length;i++){
+                var v=list[i];
+                if(kind==="calendar"&&!v.isCancelled){
+                    var start=graphTime(v.start),end=graphTime(v.end);
+                    rows.push({title:v.subject||"Lịch hẹn",start:start,end:end>start?end:start+1800000,
+                        allDay:!!v.isAllDay,place:(v.location||{}).displayName||"",url:(v.onlineMeeting||{}).joinUrl||""});
+                }else if(kind==="teams")rows.push({title:v.displayName,detail:v.description||"Xem kênh",team:v.id});
+                else if(kind==="channels")rows.push({title:v.displayName,detail:v.description||"Xem bài đăng",team:team,channel:v.id});
+                else if(kind==="posts"){
+                    rememberTag(channel,title,v,true);
+                    rows.push({title:(((v.from||{}).user||{}).displayName||"Teams")+" · "+displayTime(v.createdDateTime),
+                        detail:channelText(v).slice(0,1200),url:v.webUrl||""});
+                }
+            }
+            state.calendarMore=kind==="calendar"&&!expanded&&!!data["@odata.nextLink"];
+            flushTags();finishOffice(seq,rows.length?rows.length+" mục"+(data["@odata.nextLink"]?" · Còn dữ liệu trên Teams":""):"Không có dữ liệu",rows);
+        });
+    };
+    api.presence=function(oid){
+        if(!isGuid(oid))return;
+        var seq=beginOffice();
+        graph("GET","users/"+oid+"/presence",null,function(code,data,e,h){
+            if(seq!==officeSerial)return;
+            if(code!==200||!data)return finishOffice(seq,officeError(code,data,e,h));
+            for(var i=0;i<state.officeRows.length;i++)if(state.officeRows[i].oid===oid)
+                state.officeRows[i].detail=data.availability+" · "+data.activity;
+            finishOffice(seq,"Đã cập nhật trạng thái");
+        });
+    };
+    api.newChatForm=function(){finishOffice(++officeSerial,"",[]);};
+    api.createChat=function(upn){
+        upn=trim(upn);
+        if(!callLink(upn,false)||!profile||!isGuid(profile.id)||state.officeBusy)return;
+        function member(id){return {"@odata.type":"#microsoft.graph.aadUserConversationMember",roles:["owner"],
+            "user@odata.bind":GRAPH+"users('"+id+"')"};}
+        var seq=beginOffice();
+        graph("POST","chats",{chatType:"oneOnOne",members:[member(profile.id),member(upn)]},function(code,data,e,h){
+            if((code!==201&&code!==200)||!data||!validChatId(data.id))return finishOffice(seq,officeError(code,data,e,h));
+            finishOffice(seq,"Mở cuộc trò chuyện",[{title:upn,detail:"Chạm để mở",chat:data.id,callUser:upn}]);
+            api.refreshChats();
+        });
+    };
+    api.syncRead=function(){
+        var seq=beginOffice();
+        graph("GET","me/chats?$top=50&$select=id,viewpoint",null,function(code,data,e,h){
+            if(seq!==officeSerial)return;
+            if(code!==200||!data||!data.value)return finishOffice(seq,officeError(code,data,e,h));
+            var times={},count=0;
+            for(var i=0;i<data.value.length;i++){
+                var c=data.value[i],t=timestamp((c.viewpoint||{}).lastMessageReadDateTime);
+                if(t)times["$"+c.id]=t;
+            }
+            for(i=0;i<state.chats.length;i++){
+                var row=state.chats[i],read=times["$"+row.id];
+                if(!read||!timestamp(row.time))continue;
+                row.unread=read<timestamp(row.time)&&!row.own;
+                io.saveCache(account,"unread:"+row.id,row.unread?"1":"0");
+                if(!row.unread&&io.markChatRead)io.markChatRead(account,row.id,read);
+                count++;
+            }
+            state.chatRevision++;io.saveCache(account,"chats",JSON.stringify(state.chats));
+            finishOffice(seq,"Đã đồng bộ "+count+" chat từ Microsoft 365",[]);
+        });
+    };
+    api.markRead=function(){
+        var id=state.chatId;
+        if(!graphPart(id)||!profile)return;
+        graph("POST","chats/"+graphPart(id)+"/markChatReadForUser",{user:{id:profile.id,tenantId:profile.tenantId}},function(code,data,e,h){
+            if(state.chatId===id)status(code>=200&&code<300?"Đã đánh dấu đọc trên Teams":"Lỗi: "+officeError(code,data,e,h));
+        });
+    };
+    api.react=function(mid,emoji,remove){
+        var id=state.chatId;
+        if(!graphPart(id)||!graphPart(mid)||["👍","❤️","😂","😮","😢","😡"].indexOf(emoji)<0)return;
+        graph("POST","chats/"+graphPart(id)+"/messages/"+graphPart(mid)+"/"+(remove?"unsetReaction":"setReaction"),{reactionType:emoji},function(code,data,e,h){
+            if(state.chatId!==id)return;
+            if(code<200||code>=300){status("Lỗi: "+officeError(code,data,e,h));return;}
+            status("Đã cập nhật cảm xúc");if(state.loadingMessages)refreshAfterSend=true;else api.refreshMessages(false);
+        });
+    };
+    function attachmentEnd(note){
+        attachmentJob=null;state.fileBusy=false;state.fileReady=false;state.fileNote=note;
+        if(io.dropFile)io.dropFile();notify();
+    }
+    api.cancelFile=function(){attachmentEnd("");};
+    api.prepareFile=function(name){
+        var id=state.chatId;
+        if(!graphPart(id)||state.fileBusy||!/^Teams10-[a-zA-Z0-9_.-]+$/.test(name))return;
+        var job={id:id,name:name,recipients:[]};
+        attachmentJob=job;state.fileReady=false;state.fileBusy=true;state.fileNote="Kiểm tra thành viên…";notify();
+        graph("GET","chats/"+graphPart(id)+"/members",null,function(code,data,e,h){
+            if(job!==attachmentJob)return;
+            if(code!==200||!data||!(data.value instanceof Array))return attachmentEnd(officeError(code,data,e,h));
+            if(data["@odata.nextLink"]||data.value.length>21)return attachmentEnd("Chỉ hỗ trợ tối đa 20 người nhận.");
+            var names=[],self=false;
+            for(var i=0;i<data.value.length;i++){
+                var member=data.value[i],uid=String(member.userId||"").toLowerCase();
+                if(uid===profile.id.toLowerCase()){self=true;continue;}
+                if(!isGuid(uid)||!member.tenantId||!profile.tenantId||member.tenantId.toLowerCase()!==profile.tenantId.toLowerCase())
+                    return attachmentEnd("Chỉ hỗ trợ thành viên cùng tổ chức đã xác định.");
+                job.recipients.push({objectId:uid});
+                names.push(member.email||member.displayName||uid);
+            }
+            if(!self||!names.length)return attachmentEnd("Không xác định được thành viên.");
+            state.fileNote="Tải lên OneDrive và cấp quyền đọc cho "+names.join(", ")+". Sau đó gửi liên kết vào chat.";
+            state.fileBusy=false;state.fileReady=true;notify();
+        });
+    };
+    api.sendFile=function(){
+        var job=attachmentJob;
+        if(!job||state.chatId!==job.id||state.sending||!state.fileReady||state.fileBusy)return;
+        state.fileReady=false;state.fileBusy=true;state.fileNote="Đang tải lên OneDrive…";notify();
+        graph("PUT","me/drive/root:/"+job.name+":/content",null,function(code,data,e,h){
+            if(job!==attachmentJob)return;
+            if((code!==200&&code!==201)||!data||!graphPart(data.id)||!/^https:\/\/[a-z0-9.-]+\.sharepoint\.com\//i.test(data.webUrl||""))
+                return attachmentEnd("Kiểm tra OneDrive trước khi thử lại. "+officeError(code,data,e,h));
+            state.fileNote="Đã tải lên. Đang cấp quyền đọc…";notify();
+            graph("POST","me/drive/items/"+graphPart(data.id)+"/invite",{recipients:job.recipients,requireSignIn:true,sendInvitation:false,roles:["read"]},function(c,d,err,headers){
+                if(job!==attachmentJob)return;
+                if(c!==200||!d||!d.value||!d.value.length)return attachmentEnd("Tệp còn trên OneDrive. Chưa gửi liên kết. "+officeError(c,d,err,headers));
+                if(data.webUrl.length>5800||state.chatId!==job.id||state.sending)return attachmentEnd("Tệp đã chia sẻ trên OneDrive nhưng chưa gửi vào chat.");
+                state.fileNote="Đang gửi liên kết…";notify();
+                api.sendMessage(job.name.slice(45)+"\n"+data.webUrl,job);
+            });
+        });
+    };
+    clearOffice();
     api.state=state;return api;
 }
 
