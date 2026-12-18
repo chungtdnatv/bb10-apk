@@ -1,6 +1,7 @@
 import bb.cascades 1.4
 
 Page {
+    property string pairingRelay: "https://REPLACE_WITH_YOUR_VERCEL_DOMAIN"
     attachedObjects: [ UpdateSheet { id: updates } ]
     titleBar: TitleBar { title: "Facebook10 Preview" }
     ScrollView {
@@ -30,6 +31,19 @@ Page {
                     browserBridge.openFacebook()
                 }
             }
+            Divider {}
+            Label { text: "Ghép nối bằng điện thoại"; textStyle.base: SystemDefaults.TextStyles.HeadingTextStyle; multiline: true }
+            Label { text: "Mở Facebook trên điện thoại đã đăng nhập, rồi xác nhận tại liên kết ghép nối. Không truyền cookie hoặc mật khẩu."; multiline: true }
+            Button {
+                text: "Tạo mã ghép nối"
+                enabled: !browserBridge.pairingBusy
+                onClicked: browserBridge.startPairing(pairingRelay)
+            }
+            Label { text: browserBridge.pairingCode.length > 0 ? "Mã: " + browserBridge.pairingCode : ""; textStyle.base: SystemDefaults.TextStyles.TitleText; multiline: true }
+            Label { text: browserBridge.pairingUrl; multiline: true; textFormat: TextFormat.Plain }
+            Label { text: browserBridge.pairingStatus; multiline: true }
+            Button { text: "Kiểm tra xác nhận"; enabled: browserBridge.pairingCode.length > 0 && !browserBridge.pairingBusy; onClicked: browserBridge.pollPairing() }
+            Timer { id: pairTimer; interval: 5000; running: browserBridge.pairingCode.length > 0; repeat: true; onTriggered: browserBridge.pollPairing() }
             Label {
                 id: errorLabel
                 visible: false

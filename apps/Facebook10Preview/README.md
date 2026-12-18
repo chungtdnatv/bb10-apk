@@ -1,4 +1,4 @@
-# Facebook10 Preview 1.0.0.1
+# Facebook10 Preview 1.0.0.2
 
 Thử nghiệm riêng cho BB10. Chỉ mở https://www.facebook.com/ bằng trình duyệt hệ thống sau khi bấm nút. Không đọc phiên, không đồng bộ bảng tin hoặc thông báo. Trình duyệt BB10 có thể không còn tương thích. Không bỏ qua cảnh báo TLS.
 

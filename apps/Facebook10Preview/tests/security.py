@@ -10,11 +10,13 @@ assert [p.text for p in xml.findall('{*}permission')] == ['run_native', 'access_
 qml = (root / 'assets/main.qml').read_bytes()
 code = b'\n'.join(p.read_bytes() for p in (root / 'src').glob('*')) + qml
 for forbidden in (b'QProcess', b'fbcore', b'fblogin', b'127.0.0.1', b'WebView',
-                  b'TextField', b'TextArea', b'XMLHttpRequest', b'QNetworkAccessManager'):
+                  b'TextField', b'TextArea', b'XMLHttpRequest'):
     assert forbidden not in code, forbidden
 assert code.count(b'setUri(') == 1
 assert b'req.setUri(QUrl("https://www.facebook.com/"));' in code
 assert b'req.setTarget("sys.browser");' in code
+assert b'pairingRelay: "https://REPLACE_WITH_YOUR_VERCEL_DOMAIN"' in qml
+assert b'c_user' not in code and b'xs=' not in code
 assert qml.count(b'browserBridge.openFacebook()') == 1
 assert b'onClicked:' in qml
 if len(sys.argv) > 1:
