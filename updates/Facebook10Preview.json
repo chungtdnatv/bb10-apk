@@ -3,17 +3,17 @@
   "app": "Facebook10Preview",
   "appId": "com.chungtd.Facebook10Preview",
   "packageId": "testRel_ok10Previewe2def241",
-  "version": "1.0.0.2",
-  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/facebook10preview/Facebook10Preview-1.0.0.2-ota-unsigned.bar",
-  "sha256": "7610180bcdb7416adfd1f4e820c3408edf747735ac955a480a197eef4214c064",
+  "version": "1.0.0.3",
+  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/facebook10preview/Facebook10Preview-1.0.0.3-ota-unsigned.bar",
+  "sha256": "8409a1143926f08bd80ffb741517b24ece7d77dca2f15be39aecf98478b9d302",
   "bytes": 168105,
   "minimumOs": "10.3.1",
   "notes": "Thêm kiểm tra OTA, tải BAR và xác minh SHA-256. Facebook mở qua trình duyệt hệ thống.\n",
-  "latestVersion": "1.0.0.2",
-  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/facebook10preview/Facebook10Preview-1.0.0.2-ota-unsigned.bar",
+  "latestVersion": "1.0.0.3",
+  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/facebook10preview/Facebook10Preview-1.0.0.3-ota-unsigned.bar",
   "changelog": [
     {
-      "version": "1.0.0.2",
+      "version": "1.0.0.3",
       "items": [
         "Thêm kiểm tra OTA, tải BAR và xác minh SHA-256. Facebook mở qua trình duyệt hệ thống."
       ]
