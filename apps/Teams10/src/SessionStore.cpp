@@ -2,7 +2,7 @@
 #include "SessionCipher.hpp"
 #include <QFile>
 #include <QDir>
-#include <QTemporaryFile>
+#include <QUuid>
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/stat.h>
@@ -33,9 +33,11 @@ QString SessionStore::load(){
 }
 bool SessionStore::save(const QString &plain){
  if(!acquire())return false;QByteArray bytes=plain.toUtf8();std::string cipher=SessionCipher::seal(key(true),std::string(bytes.constData(),bytes.size()));if(cipher.empty())return false;
- QTemporaryFile tmp(path("teams10-session-XXXXXX"));if(!tmp.open())return false;
- ::fchmod(tmp.handle(),0600);
- if(tmp.write(cipher.data(),cipher.size())!=(qint64)cipher.size()||!tmp.flush()||::fsync(tmp.handle())!=0)return false;
- return ::rename(tmp.fileName().toUtf8().constData(),path("teams10-session.enc").toUtf8().constData())==0;
+ const QString temporary=path((QString("teams10-session.tmp-")+QUuid::createUuid().toString()).toUtf8().constData());
+ int fd=::open(temporary.toUtf8().constData(),O_WRONLY|O_CREAT|O_EXCL,0600);if(fd<0)return false;
+ bool ok=::write(fd,cipher.data(),cipher.size())==(ssize_t)cipher.size()&&::fsync(fd)==0;::close(fd);
+ if(!ok){::unlink(temporary.toUtf8().constData());return false;}
+ if(::rename(temporary.toUtf8().constData(),path("teams10-session.enc").toUtf8().constData())!=0){::unlink(temporary.toUtf8().constData());return false;}
+ return true;
 }
 bool SessionStore::clear(){if(!acquire())return false;QFile f(path("teams10-session.enc"));return !f.exists()||f.remove();}

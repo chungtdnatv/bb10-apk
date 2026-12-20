@@ -212,6 +212,7 @@ TeamsNative::TeamsNative(QObject *parent,bool headless):QObject(parent),m_worker
     }
     if (m_db) sqlite3_busy_timeout(m_db,250);
     if (m_db) sqlite3_exec(m_db,"CREATE TABLE IF NOT EXISTS cache(account TEXT NOT NULL,resource TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(account,resource))",0,0,0);
+    if (m_headless) m_hub.init();
 }
 TeamsNative::~TeamsNative() {
     abortAll();
@@ -356,8 +357,8 @@ void TeamsNative::recordEvent(const QString &event) const {
     if(file.open(QIODevice::WriteOnly|(file.size()>256*1024?QIODevice::Truncate:QIODevice::Append)))file.write((QString("Teams10 " TEAMS10_BUILD_VERSION ": ")+event+"\n").toUtf8());
 }
 QString TeamsNative::loadSession(){return m_session.load();}
-bool TeamsNative::saveSession(const QString &json){recordEvent("session-save");bool ok=m_session.save(json);if(ok)m_backgroundArmed=true;recordEvent(ok?"session-saved":"session-save-error");return ok;}
-bool TeamsNative::clearSession(){bool ok=m_session.clear();if(ok){m_backgroundArmed=false;m_hub.clear();QDir dir(QDir::homePath()+"/avatars");foreach(QString f,dir.entryList(QDir::Files))dir.remove(f);QDir images(QDir::homePath()+"/chat-images");foreach(QString f,images.entryList(QDir::Files))images.remove(f);}return ok;}
+bool TeamsNative::saveSession(const QString &json){recordEvent("session-save");bool ok=m_session.save(json);if(ok){m_backgroundArmed=true;m_settings.setValue("backgroundArmed",true);m_settings.sync();}recordEvent(ok?"session-saved":"session-save-error");return ok;}
+bool TeamsNative::clearSession(){bool ok=m_session.clear();if(ok){m_backgroundArmed=false;m_settings.setValue("backgroundArmed",false);m_settings.sync();m_hub.clear();QDir dir(QDir::homePath()+"/avatars");foreach(QString f,dir.entryList(QDir::Files))dir.remove(f);QDir images(QDir::homePath()+"/chat-images");foreach(QString f,images.entryList(QDir::Files))images.remove(f);}return ok;}
 QString TeamsNative::cachedChatImage(const QString &account,const QString &url) const {
     QUrl destination(url);
     if(account.isEmpty()||destination.scheme()!="https"||!destination.userInfo().isEmpty()||!destination.fragment().isEmpty()||destination.port(443)!=443||TeamsRequestPolicy::route(destination.host().toStdString(),destination.encodedPath().constData(),"GET")!=TeamsRequestPolicy::ChatImage)return QString();
@@ -427,7 +428,7 @@ QString TeamsNative::avatar(const QString &name,const QString &source){
 }
 
 void TeamsNative::handoffOnExit(){
- if(!m_backgroundArmed||!backgroundEnabled())return;
+ if(!backgroundEnabled()||!QFileInfo(QDir::homePath()+"/teams10-session.enc").exists())return;
  m_backgroundArmed=false;
  abortAll();
  m_session.release();

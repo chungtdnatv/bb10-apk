@@ -3,20 +3,19 @@
   "app": "Teams10",
   "appId": "com.bb10toolkit.Teams10",
   "packageId": "testRel_kit_Teams105d440259",
-  "version": "1.1.2.29",
-  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.29-credits-unsigned.bar",
-  "sha256": "242cd1790b534de87834870fb01566359dc1e44243acda080c5e38954025cbb4",
-  "bytes": 567754,
+  "version": "1.1.2.30",
+  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.30-session-hub-unsigned.bar",
+  "sha256": "51a9a3ae3d9674c5ed8d936365edf96c99ea30a5848aa1bf0911b9eb89cffe6f",
+  "bytes": 568512,
   "minimumOs": "10.3.1",
-  "notes": "Ghi danh Cloud (ChungTD), email và BBM PIN trong Giới thiệu.\nHiển thị icon cảm xúc và số lượt theo từng loại. Loại bỏ lượt trùng của cùng người.\n",
-  "latestVersion": "1.1.2.29",
-  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.29-credits-unsigned.bar",
+  "notes": "Sửa lưu phiên nguyên tử, khởi tạo Hub trong dịch vụ headless và khôi phục dịch vụ sau khi đóng app.\n",
+  "latestVersion": "1.1.2.30",
+  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.30-session-hub-unsigned.bar",
   "changelog": [
     {
-      "version": "1.1.2.29",
+      "version": "1.1.2.30",
       "items": [
-        "Ghi danh Cloud (ChungTD), email và BBM PIN trong Giới thiệu.",
-        "Hiển thị icon cảm xúc và số lượt theo từng loại. Loại bỏ lượt trùng của cùng người."
+        "Sửa lưu phiên nguyên tử, khởi tạo Hub trong dịch vụ headless và khôi phục dịch vụ sau khi đóng app."
       ]
     }
   ]
