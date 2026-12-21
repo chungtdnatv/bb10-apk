@@ -40,6 +40,10 @@ void BackgroundService::poll(){
  QSettings settings("BB10Toolkit","Teams10");
  if(!m_net.backgroundEnabled()){finish("disabled",60000);return;}
  QString raw=m_net.loadSession();m_session=decode(raw).toMap();
+ // Keep only an in-memory snapshot while Microsoft requests are running. Holding
+ // the file lease here made the UI wait forever at "Đang khôi phục phiên" after
+ // the app was reopened while the headless service was polling.
+ m_net.releaseSession();
  if(m_session.value("busy").toBool()){clearAccess();finish("UI owns session",2500);return;}
  if(m_binding!=binding(m_session)||QDateTime::currentMSecsSinceEpoch()>=m_expires)clearAccess();
  if(m_session.value("clientId").toString()!=CLIENT||m_session.value("refresh").toString().isEmpty()){finish("no saved session",15000);return;}

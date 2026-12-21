@@ -3,19 +3,19 @@
   "app": "Teams10",
   "appId": "com.bb10toolkit.Teams10",
   "packageId": "testRel_kit_Teams105d440259",
-  "version": "1.1.2.30",
-  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.30-session-hub-unsigned.bar",
-  "sha256": "51a9a3ae3d9674c5ed8d936365edf96c99ea30a5848aa1bf0911b9eb89cffe6f",
-  "bytes": 568512,
+  "version": "1.1.2.31",
+  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.31-session-unlock-unsigned.bar",
+  "sha256": "ce1b3ef7554e7b62c853de435bd5fe945f8d49953a3a0bccb1526c69fe265f54",
+  "bytes": 568590,
   "minimumOs": "10.3.1",
-  "notes": "Sửa lưu phiên nguyên tử, khởi tạo Hub trong dịch vụ headless và khôi phục dịch vụ sau khi đóng app.\n",
-  "latestVersion": "1.1.2.30",
-  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.30-session-hub-unsigned.bar",
+  "notes": "Giải phóng khóa phiên ngay sau khi dịch vụ đọc snapshot, tránh UI bị kẹt ở khôi phục phiên.\n",
+  "latestVersion": "1.1.2.31",
+  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.31-session-unlock-unsigned.bar",
   "changelog": [
     {
-      "version": "1.1.2.30",
+      "version": "1.1.2.31",
       "items": [
-        "Sửa lưu phiên nguyên tử, khởi tạo Hub trong dịch vụ headless và khôi phục dịch vụ sau khi đóng app."
+        "Giải phóng khóa phiên ngay sau khi dịch vụ đọc snapshot, tránh UI bị kẹt ở khôi phục phiên."
       ]
     }
   ]
