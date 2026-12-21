@@ -52,3 +52,16 @@ function ccSource(url,type) {
     if(/^(?:text\/html|text\/plain|application\/pdf)/i.test(String(type||""))&&!/\.(vtt|srt|json)(?:[?#]|$)/i.test(s))return ""
     return s
 }
+// Normalize transcript fields from RSS/catalog adapters and description HTML.
+function ccTranscript(item) {
+    if(!item)return {url:"",type:"",language:""}
+    var keys=["transcriptUrl","transcript_url","transcript","podcastTranscriptUrl","podcast_transcript_url"]
+    for(var i=0;i<keys.length;i++){
+        var v=item[keys[i]]
+        if(typeof v==="string"&&/^https:\/\//i.test(v))return {url:v,type:String(item.transcriptType||item.transcript_type||""),language:String(item.transcriptLanguage||item.language||"")}
+    }
+    var raw=String(item.description||item.meta||item.contentEncoded||"")
+    var re=/https:\/\/[^\s"'<>]+\.(?:vtt|srt|json)(?:\?[^\s"'<>]*)?/ig,m
+    while((m=re.exec(raw))!==null)return {url:m[0].replace(/[),.;]+$/g,""),type:/\.vtt(?:\?|$)/i.test(m[0])?"text/vtt":/\.json(?:\?|$)/i.test(m[0])?"application/json":"application/x-subrip",language:""}
+    return {url:"",type:"",language:""}
+}

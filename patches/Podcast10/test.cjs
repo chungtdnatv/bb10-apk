@@ -31,6 +31,13 @@ test('HTTPS timed text and Japanese/English Unicode',()=>{
  const r=c.ccParse('WEBVTT\n\n00:00.000 --> 00:02.000\nGood morning.\nおはようございます。')
  assert.equal(c.ccAt(r,123),'Good morning.\nおはようございます。')
 })
+test('RSS transcript field normalization and description fallback',()=>{
+ const a=c.ccTranscript({transcript_url:'https://cdn.example.org/a.vtt',transcript_type:'text/vtt',transcriptLanguage:'en'})
+ assert.equal(a.url,'https://cdn.example.org/a.vtt'); assert.equal(a.type,'text/vtt')
+ const b=c.ccTranscript({description:'Transcript: https://cdn.example.org/japanese.srt'})
+ assert.equal(b.url,'https://cdn.example.org/japanese.srt'); assert.equal(b.type,'application/x-subrip')
+ assert.equal(c.ccTranscript({description:'no captions'}).url,'')
+})
 test('automatic transcript response cannot overwrite a later selection',()=>{
  const sent=[]
  const ctx=vm.createContext({ccTicket:0,ccSource:c.ccSource,ccNote:'',XMLHttpRequest:function(){
