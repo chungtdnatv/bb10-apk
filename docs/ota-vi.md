@@ -1,4 +1,12 @@
-# OTA cho Zalo10 và Teams10
+# OTA cho Podcast10, Zalo10 và Teams10
+
+Podcast10 có feed cập nhật tại [updates/Podcast10.json](../updates/Podcast10.json) và BAR trực tiếp:
+
+- [Podcast10 0.1.0.60](https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/teams10-ui/builds/podcast10/Podcast10-0.1.0.60-AutoCC.bar)
+
+BAR Podcast10 hiện là artifact native có sẵn, chưa tích hợp `OtaUpdater` vào source C++ gốc.
+Vì vậy bản này dùng luồng OTA tải BAR, xác minh SHA-256 rồi mở BAR Installer để cài đè.
+Không tự báo cài thành công nếu firmware không hỗ trợ self-install PPS.
 
 Bản hiện tại có OTA native:
 

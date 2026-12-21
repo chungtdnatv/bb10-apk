@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "app": "Podcast10",
+  "appId": "com.eduardmitin.podcast10",
+  "packageId": "testDev_n_podcast105eebafc8",
+  "version": "0.1.0.60",
+  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/teams10-ui/builds/podcast10/Podcast10-0.1.0.60-AutoCC.bar",
+  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/teams10-ui/builds/podcast10/Podcast10-0.1.0.60-AutoCC.bar",
+  "sha256": "20c800a4b8bb7c30833d541d4fd386ca59db8b06f4b477dd499af0966d96ac51",
+  "bytes": 6704573,
+  "minimumOs": "10.3.1",
+  "installMode": "manual-bar-installer",
+  "notes": "Podcast10 AutoCC, phụ đề SRT/VTT/Podcasting 2.0 và RSS transcript discovery.",
+  "latestVersion": "0.1.0.60",
+  "changelog": [
+    {
+      "version": "0.1.0.60",
+      "items": [
+        "Hiển thị phụ đề đồng bộ khi episode có transcript URL",
+        "Phát hiện transcript VTT, SRT và JSON từ RSS hoặc description",
+        "Hỗ trợ nội dung tiếng Anh và tiếng Nhật"
+      ]
+    }
+  ]
+}
