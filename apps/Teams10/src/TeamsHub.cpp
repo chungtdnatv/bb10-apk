@@ -119,7 +119,15 @@ bool TeamsHub::post(const QString &id,const QString &title,const QString &previe
  QByteArray source=id.toUtf8(),name=title.toUtf8(),body=preview.toUtf8();
  uds_inbox_item_data_set_account_id(item,ACCOUNT);uds_inbox_item_data_set_source_id(item,source.data());
  uds_inbox_item_data_set_name(item,name.constData());uds_inbox_item_data_set_description(item,body.constData());uds_inbox_item_data_set_icon(item,iconName.constData());uds_inbox_item_data_set_mime_type(item,MIME);uds_inbox_item_data_set_category_id(item,1);uds_inbox_item_data_set_timestamp(item,time);uds_inbox_item_data_set_unread_count(item,unread?1:0);uds_inbox_item_data_set_total_count(item,1);uds_inbox_item_data_set_context_state(item,unread?2:1);uds_inbox_item_data_set_notification_state(item,unread&&!iconOnly);
- int rc=uds_item_updated(m_handle,item);if(rc!=UDS_SUCCESS&&unread&&!iconOnly)rc=uds_item_added(m_handle,item);uds_inbox_item_data_destroy(item);return rc==UDS_SUCCESS;
+ int rc=uds_item_updated(m_handle,item);if(rc!=UDS_SUCCESS&&unread&&!iconOnly)rc=uds_item_added(m_handle,item);uds_inbox_item_data_destroy(item);
+ if(rc!=UDS_SUCCESS&&unread&&!iconOnly){
+  if(!notificationKey.isEmpty())bb::platform::Notification::deleteFromInbox(notificationKey);
+  bb::platform::Notification n;state.setValue("notificationKey",n.key());state.sync();
+  n.setIconUrl(QUrl::fromLocalFile(QFileInfo(m_assets+"/"+nameOnDisk).canonicalFilePath()));
+  n.setTitle(title);n.setBody(preview);n.setTimestamp(time);
+  bb::system::InvokeRequest req;req.setTarget(TARGET);req.setAction("bb.action.OPEN");req.setMimeType(MIME);req.setData(id.toUtf8());n.setInvokeRequest(req);n.notify();
+ }
+ return rc==UDS_SUCCESS;
 }
 bool TeamsHub::markRead(const QString &id,qint64 through){
  QSettings state("BB10Toolkit","Teams10");state.sync();state.beginGroup("hubItems");state.beginGroup(id);

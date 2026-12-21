@@ -3,19 +3,19 @@
   "app": "Teams10",
   "appId": "com.bb10toolkit.Teams10",
   "packageId": "testRel_kit_Teams105d440259",
-  "version": "1.1.2.31",
-  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.31-session-unlock-unsigned.bar",
-  "sha256": "ce1b3ef7554e7b62c853de435bd5fe945f8d49953a3a0bccb1526c69fe265f54",
-  "bytes": 568590,
+  "version": "1.1.2.32",
+  "barUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.32-hub-fallback-unsigned.bar",
+  "sha256": "a168ca6aad94c098b1f63b82f185254c462e9b5aee4421f63aea41a82237f673",
+  "bytes": 569212,
   "minimumOs": "10.3.1",
-  "notes": "Giải phóng khóa phiên ngay sau khi dịch vụ đọc snapshot, tránh UI bị kẹt ở khôi phục phiên.\n",
-  "latestVersion": "1.1.2.31",
-  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.31-session-unlock-unsigned.bar",
+  "notes": "Thêm fallback thông báo hệ thống khi UDS update/add lỗi, giữ session và Hub hoạt động khi app đóng.\n",
+  "latestVersion": "1.1.2.32",
+  "downloadUrl": "https://raw.githubusercontent.com/chungtdnatv/bb10-apk/refs/heads/bb10-bar-toolkit/builds/teams10/Teams10-1.1.2.32-hub-fallback-unsigned.bar",
   "changelog": [
     {
-      "version": "1.1.2.31",
+      "version": "1.1.2.32",
       "items": [
-        "Giải phóng khóa phiên ngay sau khi dịch vụ đọc snapshot, tránh UI bị kẹt ở khôi phục phiên."
+        "Thêm fallback thông báo hệ thống khi UDS update/add lỗi, giữ session và Hub hoạt động khi app đóng."
       ]
     }
   ]
