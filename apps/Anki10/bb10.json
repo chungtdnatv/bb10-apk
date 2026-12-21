@@ -1,0 +1,5 @@
+{
+  "build_script": "scripts/build.sh",
+  "output": "build/Anki10-unsigned.bar",
+  "tests": [["python3","scripts/decks.py","--check"],["python3","tests/host.py"],["node","--test","tests/lesson.cjs"]]
+}
