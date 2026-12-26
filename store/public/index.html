@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BB10 Store</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>BB10 Store</h1>
+    <input id="search" type="search" placeholder="Tìm ứng dụng…" autocomplete="off">
+  </header>
+
+  <main>
+    <section class="bar-card">
+      <h2>Store Bar cho BB10</h2>
+      <p>Cài Store Bar lên máy BB10 để tải, cài và cập nhật ứng dụng trực tiếp từ store.</p>
+      <div id="bar"></div>
+    </section>
+
+    <p id="status" class="status">Đang tải danh sách…</p>
+    <section id="apps" class="grid"></section>
+
+    <section class="howto">
+      <h2>Cách cài trên BB10</h2>
+      <ol>
+        <li>Tải file .apk trên máy tính này.</li>
+        <li>Chép file sang BB10 (BlackBerry Link, USB hoặc tải trực tiếp trên máy).</li>
+        <li>Bật cài đặt “Nguồn không xác định” (Unknown sources) nếu được hỏi, rồi mở file .apk để cài.</li>
+        <li>Có thể đối chiếu SHA-256 của file với giá trị hiển thị dưới mỗi ứng dụng.</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer>BB10 Store · ứng dụng Android cho BlackBerry 10</footer>
+  <script src="app.js"></script>
+</body>
+</html>

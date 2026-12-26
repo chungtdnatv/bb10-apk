@@ -1,0 +1,56 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Địa chỉ site store. Đổi bằng: -PstoreUrl=https://ten-project.vercel.app
+def storeUrl = project.findProperty('storeUrl') ?: 'https://bb10-store.vercel.app'
+
+// Keystore release đặt ngoài repo. Nếu không có env BAR_KEYSTORE thì dùng debug key.
+def hasReleaseKey = System.getenv('BAR_KEYSTORE') != null
+
+android {
+    namespace 'com.bb10store.bar'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.bb10store.bar'
+        minSdk 18
+        targetSdk 22
+        versionCode 1
+        versionName '1.0'
+        buildConfigField 'String', 'STORE_URL', "\"${storeUrl}\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    signingConfigs {
+        release {
+            if (hasReleaseKey) {
+                storeFile file(System.getenv('BAR_KEYSTORE'))
+                storePassword System.getenv('BAR_KEYSTORE_PASS')
+                keyAlias System.getenv('BAR_KEY_ALIAS')
+                keyPassword System.getenv('BAR_KEY_PASS')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig hasReleaseKey ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    lintOptions {
+        // targetSdk 22 là có chủ đích (BB10 cũ), lint Play Store không áp dụng.
+        abortOnError false
+        checkReleaseBuilds false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
