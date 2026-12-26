@@ -1,0 +1,11 @@
+#pragma once
+#include <QByteArray>
+namespace bb { namespace system {
+class Clipboard {
+public:
+    void clear() {}
+    bool insert(const QByteArray &format,const QByteArray &data) {
+        return format=="text/plain" && data=="2C21B67C";
+    }
+};
+}}

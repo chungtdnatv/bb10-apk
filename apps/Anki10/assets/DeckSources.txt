@@ -1,0 +1,8 @@
+Anki10 • Học liệu 01
+Từ vựng Anh–Nhật–Việt: chọn lọc từ các nhãn Unicode CLDR 46.1, biên tập nghĩa và bổ sung cách đọc tiếng Nhật cho Anki10.
+https://github.com/unicode-org/cldr-json/tree/46.1.0/cldr-json/cldr-annotations-full/annotations
+© 2015–2024 Unicode, Inc. Unicode License v3, xem Unicode-LICENSE.txt.
+
+Bảng chữ: 104 dòng đầu trong sample.tsv của kana-flashcards. Tách thành thẻ Hiragana và Katakana, bổ sung chú thích về cách đọc.
+https://github.com/jatikuma29iv/kana-flashcards/blob/a2c804d85bcdb3ea360477e708ccf4de3dbf68c6/src/data/sample.tsv
+© 2026 jet. MIT, xem Kana-LICENSE.txt.

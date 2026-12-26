@@ -1,0 +1,1 @@
+{"build_script":"scripts/build.sh","output":"build/Telegram10-unsigned.bar","tests":[["python3","tests/test_package.py"]]}
